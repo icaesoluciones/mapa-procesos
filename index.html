@@ -314,6 +314,14 @@ body{font-size:14px;letter-spacing:-.003em}
 .chev .cv{font-size:13px}
 #toast{border-radius:6px}
 dialog{border-radius:10px}
+
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;background:#fff}.seg button{border:0;background:none;padding:6px 14px;font:inherit;font-size:13.5px;color:var(--mut);cursor:pointer;min-height:34px}.seg button+button{border-left:1px solid var(--line2)}.seg button.on{background:var(--pri2);color:var(--pri);font-weight:600}
+table.rp td{vertical-align:top}table.rp td small{display:block;color:var(--mut);font-size:12px;margin-top:1px}table.rp .nm{text-align:right;white-space:nowrap}
+table.rp tr.rg td{background:#f1f5f9;font-weight:600;font-size:12.5px;color:#334155;padding:7px 12px}
+table.rp tr.rpp td{background:#fcfcfd;border-top:1px solid var(--line)}table.rp .tw{color:var(--mut)}
+.rpm summary{cursor:pointer;color:var(--pri);font-size:13px}.rpm ol{margin:4px 0 2px;padding-left:18px;font-size:13px}
+.rpd{margin-bottom:8px;padding:0}.rpd>summary{cursor:pointer;padding:12px 16px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;list-style:none}.rpd>summary::-webkit-details-marker{display:none}.rpd>summary::before{content:'▸';color:var(--mut)}.rpd[open]>summary::before{content:'▾'}
+.rpd .rps{color:var(--mut);font-size:13px}.rpb{padding:0 16px 14px 34px}.rpb h4{margin:10px 0 4px;font-size:13px;color:#334155}.rpb ul,.rpb ol{margin:0;padding-left:18px;font-size:13.5px}.rpf{margin:6px 0}.rpf ol{margin-top:2px}
 #aedBody tr.mk .hdl,#aedBody tr.mk .ud{visibility:hidden}#aedBody tr.mk .rnum{font-size:11px;color:var(--mut);font-weight:600}#aedBody tr.mk td{background:#f8fafc}
 .newact{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0;padding:6px;background:var(--pri2);border-radius:6px}.newact input{flex:1 1 120px;min-height:32px;font-size:13px}
 #aedBody tr.nuevo td{background:#fff7d6;transition:background .6s}
@@ -341,7 +349,7 @@ dialog{border-radius:10px}
   <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="8" fill="#0b5d4b"/><rect x="6" y="7" width="18" height="4" rx="2" fill="#fff" opacity=".55"/><path d="M6 13.5h13l3.5 2.5-3.5 2.5H6z" fill="#fff"/><rect x="6" y="21" width="18" height="3" rx="1.5" fill="#fff" opacity=".55"/></svg>
     <div><h1>Mapa de procesos</h1><small id="cliName"></small></div></div>
   <div class="srch" role="search"><input id="q" type="search" autocomplete="off" placeholder="Buscar flujo, actividad, responsable…  (Ctrl+K)" aria-label="Buscar en todos los procesos"><div id="qres" hidden></div></div>
-  <nav class="views" id="views"><button data-v="app" class="on" title="Pulsa de nuevo para ir al Mapa de procesos">Procesos</button><button data-v="port">Portafolio de mejora</button></nav>
+  <nav class="views" id="views"><button data-v="app" class="on" title="Pulsa de nuevo para ir al Mapa de procesos">Procesos</button><button data-v="repo">Repositorio</button><button data-v="port">Portafolio de mejora</button></nav>
   <div class="hr"><span class="mode" id="modeTag"></span><button class="who" id="who" hidden></button><button class="hlpb" id="btnHelp" type="button" title="Ver los videos de ayuda"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M6.6 5.6l3.6 2.4-3.6 2.4z" fill="currentColor"/></svg>Ayuda</button><button class="icb" id="btnRefresh" title="Actualizar: traer los cambios de otras personas" aria-label="Actualizar"><svg viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3v3.5H9.5M3 13V9.5h3.5"/><path d="M12.6 6.5A5 5 0 0 0 3.8 5M3.4 9.5a5 5 0 0 0 8.8 1.5"/></svg></button></div>
 </header>
 <div id="banner"></div>
@@ -350,6 +358,7 @@ dialog{border-radius:10px}
   <div class="wrap" id="wrap"><section id="content"></section><aside id="drawer" class="card pad dr" hidden></aside></div>
 </main>
 <main id="port" class="wrap" hidden></main>
+<main id="repo" class="wrap" hidden></main>
 <dialog id="help" aria-label="Ayuda en video"><div class="hh"><h3 id="hT">Ayuda en video</h3><button type="button" class="x" id="hX" aria-label="Cerrar">×</button></div><div class="hb"><nav class="hc" id="hC" aria-label="Temas"></nav><div class="hv"><video id="hV" controls playsinline preload="metadata"></video><div class="hi"><p id="hD"></p><button type="button" class="btn pri sm" id="hN"></button></div><p class="hint" style="margin:6px 0 0">Videos sin sonido: los textos en pantalla explican cada paso.</p></div></div></dialog>
 <div class="tipc" id="tipc" hidden><b>¿Primera vez aquí?</b><span>Mira cómo funciona en menos de un minuto.</span><div class="row"><button type="button" class="btn pri sm" data-a="help" data-v="0">▶ Ver video (36 s)</button><button type="button" class="btn ghost sm" data-a="tip-x">Ahora no</button></div></div>
 <dialog id="dlg"><form id="dlgForm"></form></dialog>
@@ -574,9 +583,10 @@ const zoneOf=(d,a)=>isGen(d)?layoutFlow(d).pos[a.id]:(a.x!=null?a:null);
 /* ================= render general ================= */
 function render(force){
   const d=D(S.cur)||D('raiz');if(!D(S.cur))S.cur='raiz';
-  $('#app').hidden=S.view!=='app';$('#port').hidden=S.view!=='port';
+  $('#app').hidden=S.view!=='app';$('#port').hidden=S.view!=='port';$('#repo').hidden=S.view!=='repo';
   document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
   if(S.view==='port'){portfolio();return}
+  if(S.view==='repo'){repo();return}
   if(!d)return;
   const st=stepsOf(d).map(x=>x[0]);if(!st.includes(S.step))S.step=st[0];
   crumbs();steps();
@@ -1279,6 +1289,65 @@ document.addEventListener('visibilitychange',async()=>{if(document.visibilitySta
 setInterval(async()=>{await verVersion();revisarActualizacion(false)},120000);
 setInterval(()=>revisarActualizacion(false),30000);
 
+/* ================= repositorio: todo en forma de lista, por proceso o por departamento ================= */
+const RP={modo:'proc',q:'',abiertos:{}};
+function estProc(d){const v=versOf(d.id),last=v[v.length-1];if(last)return{t:'v'+last.version,c:'ok',tt:'Versión '+last.version+' vigente desde '+fmtD(last.fecha)};
+  if(d.proc&&Object.values(d.proc).some(Boolean))return{t:'Borrador',c:'dr',tt:'Procedimiento en borrador'};return{t:'—',c:'',tt:'Sin procedimiento'}}
+const macrosOf=d=>limpiarMacro(d,d.macro||[]);
+const realActs=d=>orderActs(d).filter(a=>!isMark(a));
+function repoFlowRows(f,nivel,out){
+  const acts=realActs(f),ms=macrosOf(f),e=estProc(f),op=opsOf(f.id).filter(isOpenOp).length;
+  out.push({tipo:'Flujo',nivel,id:f.id,n:f.nombre,r:f.dueno||'',a:acts.length,m:ms.length,e,op,ed:f.editado,via:f.parentActId?(actOf(D(par(f)),f.parentActId)||{}).nombre:'',ms});
+  acts.forEach(a=>subsOf(f,a).forEach(s=>repoFlowRows(s,nivel+1,out)))}
+function repoProcRows(){const out=[],root=D('raiz');
+  if(root&&(root.actividades||[]).length){out.push({tipo:'Grupo',n:'Flujo general de la empresa'});repoFlowRows({...root,nombre:'Flujo general'},1,out)}
+  const unc=mapKids().filter(d=>!CATS.some(c=>c[0]===d.categoria));
+  [...CATS.map(c=>[c[2],procOrd(c[0])]),['Sin clasificar',unc]].forEach(([g,L])=>{if(!L.length)return;out.push({tipo:'Grupo',n:g});
+    L.forEach(p=>{const fl=flowsOf(p),op=openIn(new Set(subtree(p.id)));out.push({tipo:'Proceso',nivel:0,id:p.id,n:p.nombre,r:p.dueno||'',nf:fl.length,op,obj:p.objetivo||''});fl.forEach(f=>repoFlowRows(f,1,out))})});
+  return out}
+function repoDeptos(){const M={},k=s=>norm(s),get=s=>{const key=k(s);if(!key)return null;return M[key]=M[key]||{n:String(s).trim(),proc:[],flu:[],act:{},mac:[],ops:[]}};
+  nodes().forEach(d=>{const g=get(d.dueno);if(g)(isArea(d)?g.proc:g.flu).push(d)});
+  Object.values(S.diag).forEach(d=>{realActs(d).forEach(a=>{const g=get(a.responsable);if(g)(g.act[d.id]=g.act[d.id]||[]).push(a)});
+    if(!d.raiz||true)macrosOf(d).forEach((m,i)=>{const g=get(m.responsable);if(g)g.mac.push({d,m,i})})});
+  Object.values(S.items).filter(i=>i.tipo==='oportunidad'&&isOpenOp(i)).forEach(o=>{const g=get(o.responsable);if(g)g.ops.push(o)});
+  return Object.values(M).sort((a,b)=>a.n.localeCompare(b.n,'es'))}
+function repoHit(...x){const q=fold(RP.q).trim();if(!q)return true;const f=fold(x.join(' '));return q.split(/\s+/).every(t=>f.includes(t))}
+function repoHTML(){
+  const tabs=`<div class="seg" role="tablist"><button class="${RP.modo==='proc'?'on':''}" data-a="rp-modo" data-m="proc">Por proceso</button><button class="${RP.modo==='dep'?'on':''}" data-a="rp-modo" data-m="dep">Por departamento</button></div>`;
+  let body='';
+  if(RP.modo==='proc'){const rows=repoProcRows();
+    const vis=rows.filter(r=>r.tipo==='Grupo'||repoHit(r.n,r.r,r.obj,r.via,(r.ms||[]).map(m=>m.nombre).join(' ')));
+    const shown=vis.filter((r,i)=>r.tipo!=='Grupo'||(vis[i+1]&&vis[i+1].tipo!=='Grupo'));
+    body=shown.length?`<div class="card scroll"><table class="t rp"><thead><tr><th>Proceso / flujo</th><th>Responsable</th><th class="nm">Actividades</th><th>Procesos macro</th><th>Procedimiento</th><th class="nm">Oport. abiertas</th><th>Última edición</th></tr></thead><tbody>
+    ${shown.map(r=>{if(r.tipo==='Grupo')return `<tr class="rg"><td colspan="7">${esc(r.n)}</td></tr>`;
+      if(r.tipo==='Proceso')return `<tr class="rpp"><td><button class="lnk" data-a="node" data-id="${esc(r.id)}" data-s="area"><b>${esc(r.n)}</b></button>${r.obj?`<small>${esc(r.obj)}</small>`:''}</td><td>${esc(r.r)}</td><td class="nm mut">${r.nf?r.nf+(r.nf===1?' flujo':' flujos'):''}</td><td></td><td></td><td class="nm">${r.op?`<span class="chip pa">${r.op}</span>`:''}</td><td></td></tr>`;
+      const pad=12+r.nivel*20;
+      return `<tr><td style="padding-left:${pad}px"><span class="tw">${r.nivel>1?'↳ ':''}</span><button class="lnk" data-a="node" data-id="${esc(r.id)}" data-s="flujo">${esc(r.n)}</button>${r.via?`<small>Detalle de: ${esc(r.via)}</small>`:''}</td><td>${esc(r.r)}</td><td class="nm">${r.a||'—'}</td>
+        <td>${r.ms.length?`<details class="rpm"><summary>${r.ms.length} ${r.ms.length===1?'proceso macro':'procesos macro'}</summary><ol>${r.ms.map(m=>`<li>${esc(m.nombre)}${m.responsable?` <span class="mut">· ${esc(m.responsable)}</span>`:''}</li>`).join('')}</ol></details>`:'<span class="mut">—</span>'}</td>
+        <td>${r.e.c?`<button class="lnk" data-a="node" data-id="${esc(r.id)}" data-s="proc" title="${esc(r.e.tt)}"><span class="chip ${r.e.c==='ok'?'qw':''}">${r.e.t}</span></button>`:'<span class="mut">—</span>'}</td>
+        <td class="nm">${r.op?`<button class="lnk" data-a="node" data-id="${esc(r.id)}" data-s="ops"><span class="chip pa">${r.op}</span></button>`:''}</td><td class="mut" style="white-space:nowrap">${r.ed?esc(fmtD(r.ed)):''}</td></tr>`}).join('')}
+    </tbody></table></div>`:`<div class="card empty"><p>${RP.q?'Nada coincide con la búsqueda.':'Aún no hay procesos en el mapa.'}</p></div>`}
+  else{const L=repoDeptos().map(g=>{const flAct=Object.entries(g.act).map(([id,a])=>({d:D(id),a})).filter(x=>x.d);
+      const items=[...g.proc.map(p=>p.nombre),...g.flu.map(f=>f.nombre),...flAct.flatMap(x=>x.a.map(a=>a.nombre+' '+x.d.nombre)),...g.mac.map(x=>x.m.nombre),...g.ops.map(o=>o.titulo)];
+      if(!repoHit(g.n,...items))return'';const na=flAct.reduce((s,x)=>s+x.a.length,0),open=RP.q||RP.abiertos[norm(g.n)];
+      return `<details class="card rpd" data-k="${esc(norm(g.n))}"${open?' open':''}><summary><b>${esc(g.n)}</b><span class="rps">${[g.proc.length&&`${g.proc.length} ${g.proc.length===1?'proceso':'procesos'} a cargo`,g.flu.length&&`${g.flu.length} ${g.flu.length===1?'flujo':'flujos'} a cargo`,na&&`${na} ${na===1?'actividad':'actividades'} en ${flAct.length} ${flAct.length===1?'flujo':'flujos'}`,g.mac.length&&`${g.mac.length} ${g.mac.length===1?'proceso macro':'procesos macro'}`,g.ops.length&&`<span class="chip pa">${g.ops.length} ${g.ops.length===1?'oportunidad abierta':'oportunidades abiertas'}</span>`].filter(Boolean).join(' · ')}</span></summary>
+      <div class="rpb">
+      ${g.proc.length||g.flu.length?`<h4>Responsable de</h4><ul>${g.proc.map(p=>`<li><button class="lnk" data-a="node" data-id="${esc(p.id)}" data-s="area">${esc(p.nombre)}</button> <span class="mut">· proceso</span></li>`).join('')}${g.flu.map(f=>`<li><button class="lnk" data-a="node" data-id="${esc(f.id)}" data-s="flujo">${esc(f.nombre)}</button> <span class="mut">· flujo en ${esc(donde(par(f)))}</span></li>`).join('')}</ul>`:''}
+      ${flAct.length?`<h4>Actividades que realiza</h4>${flAct.map(x=>`<div class="rpf"><button class="lnk" data-a="node" data-id="${esc(x.d.id)}" data-s="flujo"><b>${esc(x.d.raiz?'Flujo general':x.d.nombre)}</b></button> <span class="mut">${esc(x.d.raiz?'':donde(par(x.d)))}</span><ol>${x.a.map(a=>`<li><button class="lnk" data-a="node" data-id="${esc(x.d.id)}" data-s="flujo" data-sel="${esc(a.id)}">${esc(a.nombre)}</button>${a.forma==='Decisión'?' <span class="mut">(decisión)</span>':''}</li>`).join('')}</ol></div>`).join('')}`:''}
+      ${g.mac.length?`<h4>Procesos macro</h4><ul>${g.mac.map(x=>`<li><button class="lnk" data-a="node" data-id="${esc(x.d.id)}" data-s="car">${esc(x.m.nombre)}</button> <span class="mut">· ${esc(x.d.raiz?'Flujo general':x.d.nombre)}</span></li>`).join('')}</ul>`:''}
+      ${g.ops.length?`<h4>Oportunidades abiertas asignadas</h4><ul>${g.ops.map(o=>`<li><button class="lnk" data-a="node" data-id="${esc(o.diagramaId)}" data-s="ops">${esc(o.titulo)}</button> <span class="chip ${prioCls(prio(o))}">${prio(o)}</span></li>`).join('')}</ul>`:''}
+      </div></details>`}).join('');
+    body=L||`<div class="card empty"><p>${RP.q?'Nada coincide con la búsqueda.':'Aún no hay responsables registrados.'}</p></div>`}
+  return `<div><div class="sh"><div><h2>Repositorio</h2><p>${RP.modo==='proc'?'Todos los procesos y flujos en una lista, con sus procesos macro, procedimiento y oportunidades.':'Qué tiene a cargo y en qué participa cada departamento (según el responsable registrado).'}</p></div><div class="row">${RP.modo==='dep'?'<button class="btn sm" data-a="rp-exp">Expandir todo</button><button class="btn sm" data-a="rp-col">Contraer todo</button>':''}<button class="btn sm" data-a="rp-csv">Copiar CSV</button></div></div>
+  <div class="filters">${tabs}<input id="rpQ" type="search" placeholder="Filtrar por nombre o responsable" value="${esc(RP.q)}" aria-label="Filtrar"></div>${body}</div>`}
+function repo(){$('#repo').innerHTML=repoHTML()}
+function repoCSV(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',L=[];
+  if(RP.modo==='proc'){L.push(['Grupo','Proceso','Flujo','Nivel','Responsable','Actividades','Procesos macro','Procedimiento','Oportunidades abiertas','Última edición']);let g='',p='';
+    repoProcRows().forEach(r=>{if(r.tipo==='Grupo'){g=r.n;return}if(r.tipo==='Proceso'){p=r.n;L.push([g,p,'','Proceso',r.r,'','','',r.op,''])}else L.push([g,p,r.n,r.nivel>1?'Flujo de detalle':'Flujo',r.r,r.a,r.ms.map(m=>m.nombre).join('; '),r.e.t,r.op,r.ed?fmtD(r.ed):''])})}
+  else{L.push(['Departamento','Tipo','Nombre','Ubicación']);repoDeptos().forEach(g=>{g.proc.forEach(p=>L.push([g.n,'Proceso a cargo',p.nombre,'Mapa de procesos']));g.flu.forEach(f=>L.push([g.n,'Flujo a cargo',f.nombre,donde(f.id)]));
+    Object.entries(g.act).forEach(([id,as])=>{const d=D(id);if(d)as.forEach(a=>L.push([g.n,'Actividad',a.nombre,d.raiz?'Flujo general':donde(d.id)]))});g.mac.forEach(x=>L.push([g.n,'Proceso macro',x.m.nombre,x.d.raiz?'Flujo general':donde(x.d.id)]));g.ops.forEach(o=>L.push([g.n,'Oportunidad abierta',o.titulo,donde(o.diagramaId)]))})}
+  return L.map(r=>r.map(q).join(',')).join('\n')}
+
 /* ================= ayuda en video ================= */
 const HVID=[{f:'ayuda-1.mp4',t:'Primeros pasos',c:'Cómo se maneja',d:'Tu nombre, la barra superior, el guardado automático y la empresa de ejemplo.',s:36},
  {f:'ayuda-2.mp4',t:'Mapa de procesos',c:'Paso 1',d:'Objetivo de la empresa y cómo agregar y ordenar procesos.',s:45},
@@ -1462,6 +1531,10 @@ document.addEventListener('click',async e=>{
   case 'tip-x':$('#tipc').hidden=true;break;
   case 'demo':entrarDemo();break;
   case 'demo-exit':salirDemo();break;
+  case 'rp-modo':RP.modo=b.dataset.m;repo();break;
+  case 'rp-exp':document.querySelectorAll('.rpd').forEach(x=>{x.open=true;RP.abiertos[x.dataset.k]=1});break;
+  case 'rp-col':document.querySelectorAll('.rpd').forEach(x=>{x.open=false;delete RP.abiertos[x.dataset.k]});break;
+  case 'rp-csv':try{await navigator.clipboard.writeText(repoCSV());toast('CSV copiado. Pégalo en Google Sheets o Excel.')}catch(err){toast('El navegador no permitió copiar.')}break;
   case 'ia-export':iaExport();break;
   case 'ia-copy':{const x=b.closest('.iaq').querySelector('span').textContent;try{await navigator.clipboard.writeText(x);b.textContent='Copiado';setTimeout(()=>{if(b.isConnected)b.textContent='Copiar'},1500)}catch(err){toast('El navegador no permitió copiar.')}break}
   case 'csv':{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',rows=portRows();
@@ -1470,6 +1543,7 @@ document.addEventListener('click',async e=>{
   }});
 let rsT;document.addEventListener('input',e=>{const t=e.target;if(t.classList&&t.classList.contains('ag')){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
   if(t.name==='nombre'&&t.closest('#aedBody')){clearTimeout(rsT);rsT=setTimeout(refreshSig,300);return}
+  if(t.id==='rpQ'){RP.q=t.value;const pos=t.selectionStart;repo();const n=$('#rpQ');n.focus();n.setSelectionRange(pos,pos);return}
   if(t.id==='pfQ'){S.pf.q=t.value;const pos=t.selectionStart;portfolio();const n=$('#pfQ');n.focus();n.setSelectionRange(pos,pos);return}
   if(!t.closest('#content'))return;
   if(t.dataset.x){S.wx[t.dataset.x][+t.dataset.i][t.dataset.f]=t.value;marcar()}
@@ -1487,6 +1561,7 @@ document.addEventListener('submit',async e=>{const f=e.target;e.preventDefault()
   if(f.id==='dlgForm'&&dlgOk){const btn=f.querySelector('.btn.pri');if(btn)btn.disabled=true;let r;try{r=await dlgOk(new FormData(f))}finally{if(btn)btn.disabled=false}if(r!==false){dlgCancel=null;closeDlg(false)}}});
 $('#dlg').addEventListener('cancel',e=>{if(!dlgCancel&&$('#dlgForm').querySelector('[name=n]')&&!yo()){e.preventDefault();return}stopDictado();if(dlgCancel)dlgCancel();dlgOk=dlgCancel=null});
 document.querySelectorAll('#views button').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;if(v==='app'&&S.view==='app'){goNode('raiz','mapa');return}flushAuto();S.view=v;render(true);window.scrollTo(0,0)}));
+document.addEventListener('toggle',e=>{const x=e.target;if(x.classList&&x.classList.contains('rpd')){if(x.open)RP.abiertos[x.dataset.k]=1;else delete RP.abiertos[x.dataset.k]}},true);
 $('#btnRefresh').addEventListener('click',()=>{if(!pending&&!S.demo){flushAuto();load()}});
 $('#who').addEventListener('click',()=>nombreDlg(false));
 window.addEventListener('beforeunload',e=>{if(S.dirty||pending){flushAuto();e.preventDefault();e.returnValue=''}});
@@ -1537,7 +1612,7 @@ let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if(S.view==='
   C=BOOT.cliente.id;K=BOOT.k||'';canWrite=BOOT.mode==='gestionar';document.title='Mapa de procesos · '+BOOT.cliente.nombre;
   $('#cliName').textContent=BOOT.cliente.nombre;$('#modeTag').textContent=canWrite?'Edición':'Solo consulta';$('#modeTag').classList.toggle('g',canWrite);whoBtn();
   $('#app').hidden=false;await load();verVersion();
-  try{const r=JSON.parse(sessionStorage.getItem('mp_resume')||'null');sessionStorage.removeItem('mp_resume');if(r&&D(r.cur)){if(r.view==='port'){S.view='port';render(true)}else goNode(r.cur,r.step)}}catch(e){}
+  try{const r=JSON.parse(sessionStorage.getItem('mp_resume')||'null');sessionStorage.removeItem('mp_resume');if(r&&D(r.cur)){if(r.view==='port'||r.view==='repo'){S.view=r.view;render(true)}else goNode(r.cur,r.step)}}catch(e){}
   if(canWrite&&!yo())nombreDlg(true);
   setTimeout(tipCheck,1200);
   setInterval(()=>{if(!pending&&!S.dirty&&!S.demo&&!$('#dlg').open&&document.visibilityState==='visible')load()},120000);
