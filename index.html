@@ -1331,7 +1331,7 @@ function repoHTML(){
       const items=[...g.proc.map(p=>p.nombre),...g.flu.map(f=>f.nombre),...flAct.flatMap(x=>x.a.map(a=>a.nombre+' '+x.d.nombre)),...g.mac.map(x=>x.m.nombre),...g.ops.map(o=>o.titulo)];
       if(!repoHit(g.n,...items))return'';const na=flAct.reduce((s,x)=>s+x.a.length,0),open=RP.q||RP.abiertos[norm(g.n)];
       return `<details class="card rpd" data-k="${esc(norm(g.n))}"${open?' open':''}><summary><b>${esc(g.n)}</b><span class="rps">${[g.proc.length&&`${g.proc.length} ${g.proc.length===1?'proceso':'procesos'} a cargo`,g.flu.length&&`${g.flu.length} ${g.flu.length===1?'flujo':'flujos'} a cargo`,na&&`${na} ${na===1?'actividad':'actividades'} en ${flAct.length} ${flAct.length===1?'flujo':'flujos'}`,g.mac.length&&`${g.mac.length} ${g.mac.length===1?'proceso macro':'procesos macro'}`,g.ops.length&&`<span class="chip pa">${g.ops.length} ${g.ops.length===1?'oportunidad abierta':'oportunidades abiertas'}</span>`].filter(Boolean).join(' · ')}</span></summary>
-      <div class="rpb">
+      <div class="rpb">${canWrite?`<button class="btn sm" data-a="rp-newflow" data-dep="${esc(g.n)}" style="margin-top:4px">+ Crear flujo de este departamento</button>`:''}
       ${g.proc.length||g.flu.length?`<h4>Responsable de</h4><ul>${g.proc.map(p=>`<li><button class="lnk" data-a="node" data-id="${esc(p.id)}" data-s="area">${esc(p.nombre)}</button> <span class="mut">· proceso</span></li>`).join('')}${g.flu.map(f=>`<li><button class="lnk" data-a="node" data-id="${esc(f.id)}" data-s="flujo">${esc(f.nombre)}</button> <span class="mut">· flujo en ${esc(donde(par(f)))}</span></li>`).join('')}</ul>`:''}
       ${flAct.length?`<h4>Actividades que realiza</h4>${flAct.map(x=>`<div class="rpf"><button class="lnk" data-a="node" data-id="${esc(x.d.id)}" data-s="flujo"><b>${esc(x.d.raiz?'Flujo general':x.d.nombre)}</b></button> <span class="mut">${esc(x.d.raiz?'':donde(par(x.d)))}</span><ol>${x.a.map(a=>`<li><button class="lnk" data-a="node" data-id="${esc(x.d.id)}" data-s="flujo" data-sel="${esc(a.id)}">${esc(a.nombre)}</button>${a.forma==='Decisión'?' <span class="mut">(decisión)</span>':''}</li>`).join('')}</ol></div>`).join('')}`:''}
       ${g.mac.length?`<h4>Procesos macro</h4><ul>${g.mac.map(x=>`<li><button class="lnk" data-a="node" data-id="${esc(x.d.id)}" data-s="car">${esc(x.m.nombre)}</button> <span class="mut">· ${esc(x.d.raiz?'Flujo general':x.d.nombre)}</span></li>`).join('')}</ul>`:''}
@@ -1341,6 +1341,20 @@ function repoHTML(){
   return `<div><div class="sh"><div><h2>Repositorio</h2><p>${RP.modo==='proc'?'Todos los procesos y flujos en una lista, con sus procesos macro, procedimiento y oportunidades.':'Qué tiene a cargo y en qué participa cada departamento (según el responsable registrado).'}</p></div><div class="row">${RP.modo==='dep'?'<button class="btn sm" data-a="rp-exp">Expandir todo</button><button class="btn sm" data-a="rp-col">Contraer todo</button>':''}<button class="btn sm" data-a="rp-csv">Copiar CSV</button></div></div>
   <div class="filters">${tabs}<input id="rpQ" type="search" placeholder="Filtrar por nombre o responsable" value="${esc(RP.q)}" aria-label="Filtrar"></div>${body}</div>`}
 function repo(){$('#repo').innerHTML=repoHTML()}
+function deptFlowDlg(dep){const own=mapKids().filter(p=>norm(p.dueno)===norm(dep)),def=(own[0]||procOrd('apoyo')[0]||mapKids()[0]||{}).id||'__new';
+  const opts=CATS.map(c=>{const L=procOrd(c[0]);return L.length?`<optgroup label="${esc(c[2])}">${L.map(p=>`<option value="${esc(p.id)}"${p.id===def?' selected':''}>${esc(p.nombre)}${norm(p.dueno)===norm(dep)?' (a cargo de '+esc(dep)+')':''}</option>`).join('')}</optgroup>`:''}).join('');
+  openDlg(`<h3>Nuevo flujo · ${esc(dep)}</h3><p class="mut">El flujo queda a cargo de <b>${esc(dep)}</b>. Elige en qué proceso del mapa va; no tiene que relacionarse con el flujo general.</p>
+  <label>Nombre del flujo<input name="nombre" required placeholder="Ej.: Cierre contable mensual"></label>
+  <label>Proceso del mapa al que pertenece<select name="proc" id="dfProc">${opts}<option value="__new"${def==='__new'?' selected':''}>＋ Nuevo proceso en el mapa…</option></select></label>
+  <div id="dfNew" ${def==='__new'?'':'hidden'}><div class="two"><label>Nombre del proceso<input name="pnom" placeholder="Ej.: Gestión administrativa"></label><label>Franja${sel('pcat',CATS.map(c=>[c[0],c[2]]),'apoyo')}</label></div></div>
+  <label>Objetivo del flujo <span class="mut">(opcional)</span><textarea name="objetivo" rows="2" maxlength="220"></textarea></label>
+  <div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="dlg-close">Cancelar</button><button class="btn pri">Crear y dibujar</button></div>`,
+  fd=>{let pid=fd.get('proc');
+    if(pid==='__new'){const pn=String(fd.get('pnom')||'').trim();if(!pn){toast('Escribe el nombre del proceso nuevo.');return false}const c=fd.get('pcat');pid=uid();
+      put('diagramas',{id:pid,nombre:pn,dueno:dep,parentId:'raiz',parentActId:null,categoria:c,ordenMapa:Math.max(0,...procOrd(c).map(x=>num(x.ordenMapa)))+1,actividades:[],creado:new Date().toISOString()})}
+    const f={id:uid(),nombre:String(fd.get('nombre')).trim(),dueno:dep,objetivo:String(fd.get('objetivo')||'').trim(),parentId:pid,parentActId:null,actividades:[],creado:new Date().toISOString()};
+    put('diagramas',f);toast('Flujo creado para '+dep+'.');setTimeout(()=>goNode(f.id,'flujo'),0)});
+  $('#dfProc').addEventListener('change',e=>{$('#dfNew').hidden=e.target.value!=='__new'})}
 function repoCSV(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',L=[];
   if(RP.modo==='proc'){L.push(['Grupo','Proceso','Flujo','Nivel','Responsable','Actividades','Procesos macro','Procedimiento','Oportunidades abiertas','Última edición']);let g='',p='';
     repoProcRows().forEach(r=>{if(r.tipo==='Grupo'){g=r.n;return}if(r.tipo==='Proceso'){p=r.n;L.push([g,p,'','Proceso',r.r,'','','',r.op,''])}else L.push([g,p,r.n,r.nivel>1?'Flujo de detalle':'Flujo',r.r,r.a,r.ms.map(m=>m.nombre).join('; '),r.e.t,r.op,r.ed?fmtD(r.ed):''])})}
@@ -1531,6 +1545,7 @@ document.addEventListener('click',async e=>{
   case 'tip-x':$('#tipc').hidden=true;break;
   case 'demo':entrarDemo();break;
   case 'demo-exit':salirDemo();break;
+  case 'rp-newflow':deptFlowDlg(b.dataset.dep);break;
   case 'rp-modo':RP.modo=b.dataset.m;repo();break;
   case 'rp-exp':document.querySelectorAll('.rpd').forEach(x=>{x.open=true;RP.abiertos[x.dataset.k]=1});break;
   case 'rp-col':document.querySelectorAll('.rpd').forEach(x=>{x.open=false;delete RP.abiertos[x.dataset.k]});break;
