@@ -315,6 +315,8 @@ body{font-size:14px;letter-spacing:-.003em}
 #toast{border-radius:6px}
 dialog{border-radius:10px}
 
+.dchks{max-height:240px;overflow:auto;border:1px solid var(--line2);border-radius:6px;padding:4px 0;margin:-4px 0 4px;background:#fff}.dchk{display:flex!important;align-items:center;gap:8px;margin:0!important;padding:4px 8px;font-size:13.5px;cursor:pointer}.dchk:hover{background:var(--pri2)}.dchk input{width:17px!important;height:17px;min-height:0!important;margin:0!important;padding:0!important;flex:none;accent-color:var(--pri)}.dchk{color:var(--ink)!important;font-weight:400!important;line-height:1.35}.dgrp{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding:8px 8px 2px}
+.dh{margin:18px 0 8px;font-size:15px}.dhint{font-size:12.5px;margin:-2px 0 6px;line-height:1.45}.rpdoc{table-layout:fixed}.rpdoc th:nth-child(1){width:36%}.rpdoc th:nth-child(2){width:30%}.rpdoc th:nth-child(3){width:14%}.rpdoc th:nth-child(4){width:20%}.dpc{display:inline-block;margin:0 8px 2px 0;font-size:13px}.dact{white-space:nowrap;text-align:right}.dact .btn{margin-left:4px}.dfor{margin:0 0 10px;padding:8px 12px;background:var(--pri2);border-radius:6px;font-size:13.5px}.seg .cnt{font-size:11.5px;background:var(--line);border-radius:9px;padding:0 6px;margin-left:4px}
 .seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;background:#fff}.seg button{border:0;background:none;padding:6px 14px;font:inherit;font-size:13.5px;color:var(--mut);cursor:pointer;min-height:34px}.seg button+button{border-left:1px solid var(--line2)}.seg button.on{background:var(--pri2);color:var(--pri);font-weight:600}
 table.rp td{vertical-align:top}table.rp td small{display:block;color:var(--mut);font-size:12px;margin-top:1px}table.rp .nm{text-align:right;white-space:nowrap}
 table.rp tr.rg td{background:#f1f5f9;font-weight:600;font-size:12.5px;color:#334155;padding:7px 12px}
@@ -1290,7 +1292,42 @@ setInterval(async()=>{await verVersion();revisarActualizacion(false)},120000);
 setInterval(()=>revisarActualizacion(false),30000);
 
 /* ================= repositorio: todo en forma de lista, por proceso o por departamento ================= */
-const RP={modo:'proc',q:'',abiertos:{}};
+const RP={modo:'proc',q:'',abiertos:{},docFor:''};
+/* ===== documentos PDF (políticas y procedimientos subidos) ===== */
+const DOCCL=[['politica','Políticas','Política'],['procedimiento','Procedimientos','Procedimiento'],['formulario','Formularios','Formulario']];
+const docs=()=>Object.values(S.items).filter(i=>i.tipo==='doc');
+const docsOf=id=>docs().filter(x=>(x.procesos||[]).includes(id));
+
+function docUrl(u){u=String(u||'').trim();if(!u)return'';if(!/^[a-z]+:\/\//i.test(u))u='https://'+u;try{const x=new URL(u);return /^https?:$/.test(x.protocol)&&x.hostname.includes('.')?x.href:''}catch(e){return''}}
+function docHost(u){try{const h=new URL(u).hostname.replace(/^www\./,'');return /google\.com$/.test(h)?'Google Drive':/sharepoint\.com$|onedrive|1drv\.ms/.test(h)?'OneDrive / SharePoint':/dropbox/.test(h)?'Dropbox':h}catch(e){return''}}
+function docOpen(x){const u=docUrl(x.url);if(!u){toast('Este documento no tiene un enlace válido.');return}window.open(u,'_blank','noopener')}
+function procChecks(selIds,pre){const S0=new Set(selIds||[]),row=(d,lvl)=>`<label class="dchk" style="padding-left:${6+lvl*18}px"><input type="checkbox" name="pr" value="${esc(d.id)}"${S0.has(d.id)||d.id===pre?' checked':''}> ${esc(d.raiz?'Flujo general de la empresa':d.nombre)}${lvl?'':` <span class="mut">${d.raiz?'':'· proceso'}</span>`}</label>`;
+  const fl=(d,lvl)=>flowsOf(d).flatMap(f=>[row(f,lvl),...realActs(f).flatMap(a=>subsOf(f,a).map(s=>row(s,lvl+1)))]);
+  const root=D('raiz');
+  return `<div class="dchks">${root&&(root.actividades||[]).length?row(root,0):''}${CATS.map(c=>{const L=procOrd(c[0]);return L.length?`<div class="dgrp">${esc(c[2])}</div>`+L.map(p=>row(p,0)+fl(p,1).join('')).join(''):''}).join('')}</div>`}
+function docDlg(x,pre){if(!canWrite)return;const e=x||{clase:'procedimiento',procesos:[]};
+  openDlg(`<h3>${x?'Editar documento':'Agregar documento'}</h3>
+  <div class="two"><label>Tipo${sel('clase',DOCCL.map(c=>[c[0],c[2]]),e.clase)}</label><label>Título<input name="titulo" required value="${esc(e.titulo||'')}" placeholder="Ej.: Política de compras"></label></div>
+  <label>Enlace del PDF<input name="url" type="text" inputmode="url" autocomplete="off" required value="${esc(e.url||'')}" placeholder="https://drive.google.com/…"></label>
+  <p class="mut dhint">Sube el PDF a Google Drive (o OneDrive/SharePoint), pulsa <b>Compartir</b> y elige <b>Cualquier persona con el enlace · Lector</b>; luego copia el enlace y pégalo aquí.</p>
+  <label>Procesos asociados <span class="mut">(opcional; puedes marcar varios)</span></label>${procChecks(e.procesos,pre)}
+  <div class="row end" style="margin-top:12px">${x?'':'<button type="button" class="btn ghost" data-a="doc-test">Probar enlace</button><span style="flex:1"></span>'}<button type="button" class="btn" data-a="dlg-close">Cancelar</button><button class="btn pri">${x?'Guardar':'Agregar'}</button></div>`,
+  fd=>{const u=docUrl(fd.get('url'));if(!u){toast('El enlace no es válido. Cópialo completo desde Drive.');return false}
+    const n={...(x||{id:uid(),tipo:'doc',subido:new Date().toISOString(),subidoPor:yo()}),clase:fd.get('clase'),titulo:String(fd.get('titulo')).trim(),url:u,procesos:fd.getAll('pr')};
+    put('items',n);toast(x?'Documento actualizado.':'Documento agregado.');if(S.view==='repo')repo()},null,true)}
+function docDel(x){const snap=clone(x);del('items',x.id);if(S.view==='repo')repo();
+  undoToast('Documento eliminado.',()=>{put('items',snap,{raw:true});if(S.view==='repo')repo()})}
+function docsHTML(){const all=docs(),pf=RP.docFor&&D(RP.docFor);
+  const L=all.filter(x=>(!pf||(x.procesos||[]).includes(pf.id))&&repoHit(x.titulo,docHost(x.url),(x.procesos||[]).map(id=>(D(id)||{}).nombre||'').join(' ')));
+  const banner=pf?`<div class="dfor">Documentos asociados a <b>${esc(pf.raiz?'Flujo general':pf.nombre)}</b> <button class="lnk" data-a="doc-for" data-id="">Ver todos ✕</button></div>`:'';
+  if(!all.length)return `<div class="card empty"><p>Aún no hay políticas, procedimientos ni formularios registrados.</p>${canWrite?'<button class="btn pri" data-a="doc-new">+ Agregar documento</button>':''}</div>`;
+  const sec=DOCCL.map(([k,tt])=>{const R=L.filter(x=>x.clase===k).sort((a,b)=>String(a.titulo).localeCompare(String(b.titulo),'es'));if(!R.length)return'';
+    return `<h3 class="dh">${tt} <span class="mut">${R.length}</span></h3><div class="card scroll"><table class="t rp rpdoc"><thead><tr><th>Documento</th><th>Procesos asociados</th><th>Registrado</th><th></th></tr></thead><tbody>
+    ${R.map(x=>{const ps=(x.procesos||[]).map(D).filter(Boolean);return `<tr><td><button class="lnk" data-a="doc-open" data-id="${esc(x.id)}">${ic('doc')}<b>${esc(x.titulo)}</b></button><small>PDF · ${esc(docHost(x.url)||'enlace')}</small></td>
+      <td>${ps.length?ps.map(d=>`<button class="lnk dpc" data-a="node" data-id="${esc(d.id)}" data-s="${isArea(d)?'area':'flujo'}">${esc(d.raiz?'Flujo general':d.nombre)}</button>`).join(''):'<span class="mut">—</span>'}</td>
+      <td class="mut" style="white-space:nowrap">${x.subido?esc(fmtD(x.subido)):''}${x.subidoPor?'<br>'+esc(x.subidoPor):''}</td>
+      <td class="dact"><button class="btn sm" data-a="doc-open" data-id="${esc(x.id)}">Abrir</button>${canWrite?`<button class="btn sm ghost" data-a="doc-edit" data-id="${esc(x.id)}">Editar</button><button class="btn sm ghost" data-a="doc-del" data-id="${esc(x.id)}">Eliminar</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`}).join('');
+  return banner+(sec||`<div class="card empty"><p>${pf?'Este proceso aún no tiene documentos asociados.':'Nada coincide con la búsqueda.'}</p>${pf&&canWrite?`<button class="btn pri" data-a="doc-new" data-pre="${esc(pf.id)}">+ Agregar documento a este proceso</button>`:''}</div>`)}
 function estProc(d){const v=versOf(d.id),last=v[v.length-1];if(last)return{t:'v'+last.version,c:'ok',tt:'Versión '+last.version+' vigente desde '+fmtD(last.fecha)};
   if(d.proc&&Object.values(d.proc).some(Boolean))return{t:'Borrador',c:'dr',tt:'Procedimiento en borrador'};return{t:'—',c:'',tt:'Sin procedimiento'}}
 const macrosOf=d=>limpiarMacro(d,d.macro||[]);
@@ -1312,21 +1349,23 @@ function repoDeptos(){const M={},k=s=>norm(s),get=s=>{const key=k(s);if(!key)ret
   Object.values(S.items).filter(i=>i.tipo==='oportunidad'&&isOpenOp(i)).forEach(o=>{const g=get(o.responsable);if(g)g.ops.push(o)});
   return Object.values(M).sort((a,b)=>a.n.localeCompare(b.n,'es'))}
 function repoHit(...x){const q=fold(RP.q).trim();if(!q)return true;const f=fold(x.join(' '));return q.split(/\s+/).every(t=>f.includes(t))}
+function dcell(id){const n=docsOf(id).length;return n?`<button class="lnk" data-a="doc-for" data-id="${esc(id)}" title="Ver documentos asociados"><span class="chip">${ic('doc')}${n} PDF</span></button>`:''}
 function repoHTML(){
-  const tabs=`<div class="seg" role="tablist"><button class="${RP.modo==='proc'?'on':''}" data-a="rp-modo" data-m="proc">Por proceso</button><button class="${RP.modo==='dep'?'on':''}" data-a="rp-modo" data-m="dep">Por departamento</button></div>`;
+  const tabs=`<div class="seg" role="tablist"><button class="${RP.modo==='proc'?'on':''}" data-a="rp-modo" data-m="proc">Por proceso</button><button class="${RP.modo==='dep'?'on':''}" data-a="rp-modo" data-m="dep">Por departamento</button><button class="${RP.modo==='doc'?'on':''}" data-a="rp-modo" data-m="doc">Políticas, procedimientos y formularios${docs().length?` <span class="cnt">${docs().length}</span>`:''}</button></div>`;
   let body='';
   if(RP.modo==='proc'){const rows=repoProcRows();
     const vis=rows.filter(r=>r.tipo==='Grupo'||repoHit(r.n,r.r,r.obj,r.via,(r.ms||[]).map(m=>m.nombre).join(' ')));
     const shown=vis.filter((r,i)=>r.tipo!=='Grupo'||(vis[i+1]&&vis[i+1].tipo!=='Grupo'));
-    body=shown.length?`<div class="card scroll"><table class="t rp"><thead><tr><th>Proceso / flujo</th><th>Responsable</th><th class="nm">Actividades</th><th>Procesos macro</th><th>Procedimiento</th><th class="nm">Oport. abiertas</th><th>Última edición</th></tr></thead><tbody>
-    ${shown.map(r=>{if(r.tipo==='Grupo')return `<tr class="rg"><td colspan="7">${esc(r.n)}</td></tr>`;
-      if(r.tipo==='Proceso')return `<tr class="rpp"><td><button class="lnk" data-a="node" data-id="${esc(r.id)}" data-s="area"><b>${esc(r.n)}</b></button>${r.obj?`<small>${esc(r.obj)}</small>`:''}</td><td>${esc(r.r)}</td><td class="nm mut">${r.nf?r.nf+(r.nf===1?' flujo':' flujos'):''}</td><td></td><td></td><td class="nm">${r.op?`<span class="chip pa">${r.op}</span>`:''}</td><td></td></tr>`;
+    body=shown.length?`<div class="card scroll"><table class="t rp"><thead><tr><th>Proceso / flujo</th><th>Responsable</th><th class="nm">Actividades</th><th>Procesos macro</th><th>Procedimiento</th><th>Documentos</th><th class="nm">Oport. abiertas</th><th>Última edición</th></tr></thead><tbody>
+    ${shown.map(r=>{if(r.tipo==='Grupo')return `<tr class="rg"><td colspan="8">${esc(r.n)}</td></tr>`;
+      if(r.tipo==='Proceso')return `<tr class="rpp"><td><button class="lnk" data-a="node" data-id="${esc(r.id)}" data-s="area"><b>${esc(r.n)}</b></button>${r.obj?`<small>${esc(r.obj)}</small>`:''}</td><td>${esc(r.r)}</td><td class="nm mut">${r.nf?r.nf+(r.nf===1?' flujo':' flujos'):''}</td><td></td><td></td><td>${dcell(r.id)}</td><td class="nm">${r.op?`<span class="chip pa">${r.op}</span>`:''}</td><td></td></tr>`;
       const pad=12+r.nivel*20;
       return `<tr><td style="padding-left:${pad}px"><span class="tw">${r.nivel>1?'↳ ':''}</span><button class="lnk" data-a="node" data-id="${esc(r.id)}" data-s="flujo">${esc(r.n)}</button>${r.via?`<small>Detalle de: ${esc(r.via)}</small>`:''}</td><td>${esc(r.r)}</td><td class="nm">${r.a||'—'}</td>
         <td>${r.ms.length?`<details class="rpm"><summary>${r.ms.length} ${r.ms.length===1?'proceso macro':'procesos macro'}</summary><ol>${r.ms.map(m=>`<li>${esc(m.nombre)}${m.responsable?` <span class="mut">· ${esc(m.responsable)}</span>`:''}</li>`).join('')}</ol></details>`:'<span class="mut">—</span>'}</td>
         <td>${r.e.c?`<button class="lnk" data-a="node" data-id="${esc(r.id)}" data-s="proc" title="${esc(r.e.tt)}"><span class="chip ${r.e.c==='ok'?'qw':''}">${r.e.t}</span></button>`:'<span class="mut">—</span>'}</td>
-        <td class="nm">${r.op?`<button class="lnk" data-a="node" data-id="${esc(r.id)}" data-s="ops"><span class="chip pa">${r.op}</span></button>`:''}</td><td class="mut" style="white-space:nowrap">${r.ed?esc(fmtD(r.ed)):''}</td></tr>`}).join('')}
+        <td>${dcell(r.id)}</td><td class="nm">${r.op?`<button class="lnk" data-a="node" data-id="${esc(r.id)}" data-s="ops"><span class="chip pa">${r.op}</span></button>`:''}</td><td class="mut" style="white-space:nowrap">${r.ed?esc(fmtD(r.ed)):''}</td></tr>`}).join('')}
     </tbody></table></div>`:`<div class="card empty"><p>${RP.q?'Nada coincide con la búsqueda.':'Aún no hay procesos en el mapa.'}</p></div>`}
+  else if(RP.modo==='doc')body=docsHTML();
   else{const L=repoDeptos().map(g=>{const flAct=Object.entries(g.act).map(([id,a])=>({d:D(id),a})).filter(x=>x.d);
       const items=[...g.proc.map(p=>p.nombre),...g.flu.map(f=>f.nombre),...flAct.flatMap(x=>x.a.map(a=>a.nombre+' '+x.d.nombre)),...g.mac.map(x=>x.m.nombre),...g.ops.map(o=>o.titulo)];
       if(!repoHit(g.n,...items))return'';const na=flAct.reduce((s,x)=>s+x.a.length,0),open=RP.q||RP.abiertos[norm(g.n)];
@@ -1338,7 +1377,7 @@ function repoHTML(){
       ${g.ops.length?`<h4>Oportunidades abiertas asignadas</h4><ul>${g.ops.map(o=>`<li><button class="lnk" data-a="node" data-id="${esc(o.diagramaId)}" data-s="ops">${esc(o.titulo)}</button> <span class="chip ${prioCls(prio(o))}">${prio(o)}</span></li>`).join('')}</ul>`:''}
       </div></details>`}).join('');
     body=L||`<div class="card empty"><p>${RP.q?'Nada coincide con la búsqueda.':'Aún no hay responsables registrados.'}</p></div>`}
-  return `<div><div class="sh"><div><h2>Repositorio</h2><p>${RP.modo==='proc'?'Todos los procesos y flujos en una lista, con sus procesos macro, procedimiento y oportunidades.':'Qué tiene a cargo y en qué participa cada departamento (según el responsable registrado).'}</p></div><div class="row">${RP.modo==='dep'?'<button class="btn sm" data-a="rp-exp">Expandir todo</button><button class="btn sm" data-a="rp-col">Contraer todo</button>':''}<button class="btn sm" data-a="rp-csv">Copiar CSV</button></div></div>
+  return `<div><div class="sh"><div><h2>Repositorio</h2><p>${RP.modo==='proc'?'Todos los procesos y flujos en una lista, con sus procesos macro, procedimiento y oportunidades.':RP.modo==='doc'?'Políticas, procedimientos y formularios en PDF (enlace a Drive u otro), asociados a los procesos. No necesitan haberse creado en la herramienta.':'Qué tiene a cargo y en qué participa cada departamento (según el responsable registrado).'}</p></div><div class="row">${RP.modo==='dep'?'<button class="btn sm" data-a="rp-exp">Expandir todo</button><button class="btn sm" data-a="rp-col">Contraer todo</button>':''}${RP.modo==='doc'&&canWrite?'<button class="btn pri sm" data-a="doc-new">+ Agregar documento</button>':''}<button class="btn sm" data-a="rp-csv">Copiar CSV</button></div></div>
   <div class="filters">${tabs}<input id="rpQ" type="search" placeholder="Filtrar por nombre o responsable" value="${esc(RP.q)}" aria-label="Filtrar"></div>${body}</div>`}
 function repo(){$('#repo').innerHTML=repoHTML()}
 function deptFlowDlg(dep){const own=mapKids().filter(p=>norm(p.dueno)===norm(dep)),def=(own[0]||procOrd('apoyo')[0]||mapKids()[0]||{}).id||'__new';
@@ -1356,6 +1395,7 @@ function deptFlowDlg(dep){const own=mapKids().filter(p=>norm(p.dueno)===norm(dep
     put('diagramas',f);toast('Flujo creado para '+dep+'.');setTimeout(()=>goNode(f.id,'flujo'),0)});
   $('#dfProc').addEventListener('change',e=>{$('#dfNew').hidden=e.target.value!=='__new'})}
 function repoCSV(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"',L=[];
+  if(RP.modo==='doc'){L.push(['Tipo','Título','Enlace','Procesos asociados','Registrado','Registrado por']);docs().forEach(x=>L.push([(DOCCL.find(c=>c[0]===x.clase)||[])[2]||'',x.titulo,x.url,(x.procesos||[]).map(id=>(D(id)||{}).nombre||'').filter(Boolean).join('; '),x.subido?fmtD(x.subido):'',x.subidoPor||'']));return L.map(r=>r.map(q).join(',')).join('\n')}
   if(RP.modo==='proc'){L.push(['Grupo','Proceso','Flujo','Nivel','Responsable','Actividades','Procesos macro','Procedimiento','Oportunidades abiertas','Última edición']);let g='',p='';
     repoProcRows().forEach(r=>{if(r.tipo==='Grupo'){g=r.n;return}if(r.tipo==='Proceso'){p=r.n;L.push([g,p,'','Proceso',r.r,'','','',r.op,''])}else L.push([g,p,r.n,r.nivel>1?'Flujo de detalle':'Flujo',r.r,r.a,r.ms.map(m=>m.nombre).join('; '),r.e.t,r.op,r.ed?fmtD(r.ed):''])})}
   else{L.push(['Departamento','Tipo','Nombre','Ubicación']);repoDeptos().forEach(g=>{g.proc.forEach(p=>L.push([g.n,'Proceso a cargo',p.nombre,'Mapa de procesos']));g.flu.forEach(f=>L.push([g.n,'Flujo a cargo',f.nombre,donde(f.id)]));
@@ -1407,12 +1447,13 @@ function buscar(q){const terms=fold(q).trim().split(/\s+/).filter(t=>t.length>1)
     (X.rie||[]).forEach(r=>{if(hit(r.r,r.c,r.k))add({t:'Riesgo',n:r.r||'Riesgo',w:'Flujo: '+donde(d.id),ex:r.k?'Control: '+r.k:'',go:[d.id,'car'],sc:2})});
     const p=d.proc||{};const pt=[p.codigo,p.objetivo,p.alcance,p.definiciones,p.referencias].join(' ');if(pt.trim()&&hit(pt))add({t:'Procedimiento',n:(p.codigo?p.codigo+' · ':'')+d.nombre,w:'Flujo: '+donde(d.id),ex:recorte(pt,terms),go:[d.id,'proc'],sc:2})});
   Object.values(S.items).filter(i=>i.tipo==='oportunidad').forEach(o=>{if(hit(o.titulo,o.descripcion,o.responsable))add({t:'Oportunidad',n:o.titulo,w:'Flujo: '+donde(o.diagramaId),ex:'Prioridad '+prio(o).toLowerCase()+' · '+(o.estado||'Identificada'),go:[o.diagramaId,'ops'],sc:hit(o.titulo)?4:2})});
+  docs().forEach(x=>{if(hit(x.titulo))add({t:(DOCCL.find(c=>c[0]===x.clase)||[])[2]||'Documento',n:x.titulo,w:'Repositorio › Documentos',ex:'PDF · '+(docHost(x.url)||'enlace'),doc:x.id,sc:4})});
   R.sort((a,b)=>b.sc-a.sc||String(a.n).localeCompare(String(b.n),'es'));return{terms,R}}
 let qSel=0,qList=[];
 function qRender(){const box=$('#qres'),v=$('#q').value;if(fold(v).trim().length<2){box.hidden=true;return}
   const{terms,R}=buscar(v);qList=R.slice(0,40);qSel=0;box.hidden=false;
   box.innerHTML=qList.length?`<div class="qhead">${R.length} resultado${R.length===1?'':'s'}${R.length>40?' (se muestran 40)':''}</div>`+qList.map((r,i)=>`<button type="button" class="qr${i===0?' on':''}" data-qi="${i}"><span class="ty">${esc(r.t)}</span><b>${hl(r.n,terms)}</b><small>${esc(r.w)}</small>${r.ex?`<small class="ex">${hl(r.ex,terms)}</small>`:''}</button>`).join(''):`<div class="qnone">No se encontró “${esc(v)}”. Prueba con otra palabra.</div>`}
-function qGo(i){const r=qList[i];if(!r)return;$('#qres').hidden=true;$('#q').blur();const[id,step,sel]=r.go;if(!D(id)){toast('Ya no existe.');return}goNode(id,step,sel);if(sel)setTimeout(()=>{const h=document.querySelector(`.hs[data-id="${CSS.escape(sel)}"]`);if(h)h.scrollIntoView({block:'center',inline:'center',behavior:'smooth'})},400)}
+function qGo(i){const r=qList[i];if(!r)return;$('#qres').hidden=true;$('#q').blur();if(r.doc){const x=S.items[r.doc];if(x){flushAuto();S.view='repo';RP.modo='doc';RP.docFor='';RP.q='';render(true);docOpen(x)}return}const[id,step,sel]=r.go;if(!D(id)){toast('Ya no existe.');return}goNode(id,step,sel);if(sel)setTimeout(()=>{const h=document.querySelector(`.hs[data-id="${CSS.escape(sel)}"]`);if(h)h.scrollIntoView({block:'center',inline:'center',behavior:'smooth'})},400)}
 $('#q').addEventListener('input',qRender);
 $('#q').addEventListener('focus',qRender);
 $('#q').addEventListener('keydown',e=>{const bs=[...document.querySelectorAll('#qres .qr')];
@@ -1546,7 +1587,13 @@ document.addEventListener('click',async e=>{
   case 'demo':entrarDemo();break;
   case 'demo-exit':salirDemo();break;
   case 'rp-newflow':deptFlowDlg(b.dataset.dep);break;
-  case 'rp-modo':RP.modo=b.dataset.m;repo();break;
+  case 'rp-modo':RP.modo=b.dataset.m;RP.docFor='';repo();break;
+  case 'doc-for':RP.modo='doc';RP.docFor=b.dataset.id||'';repo();window.scrollTo(0,0);break;
+  case 'doc-test':{const u=docUrl(($('#dlgForm input[name=url]')||{}).value);if(u)window.open(u,'_blank','noopener');else toast('Pega primero un enlace válido.');break}
+  case 'doc-new':docDlg(null,b.dataset.pre);break;
+  case 'doc-open':{const x=S.items[b.dataset.id];if(x)docOpen(x);break}
+  case 'doc-edit':{const x=S.items[b.dataset.id];if(x)docDlg(x);break}
+  case 'doc-del':{const x=S.items[b.dataset.id];if(x&&armed(b))docDel(x);break}
   case 'rp-exp':document.querySelectorAll('.rpd').forEach(x=>{x.open=true;RP.abiertos[x.dataset.k]=1});break;
   case 'rp-col':document.querySelectorAll('.rpd').forEach(x=>{x.open=false;delete RP.abiertos[x.dataset.k]});break;
   case 'rp-csv':try{await navigator.clipboard.writeText(repoCSV());toast('CSV copiado. Pégalo en Google Sheets o Excel.')}catch(err){toast('El navegador no permitió copiar.')}break;
