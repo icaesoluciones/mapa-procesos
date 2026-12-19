@@ -503,6 +503,9 @@ function layoutFlow(d){
     if(!pr.length&&i>0)cc=a.forma==='Inicio'?0:Math.max(0,col[acts[i-1].id]+1);
     let t=pt;for(;;){if(vbar(cc,L)){cc++;continue}let f=-1;for(let k=0;k<MAXT;k++){const tt=(pt+k)%MAXT;if(!used(cc,L,tt)){f=tt;break}}if(f>=0){t=f;break}cc++}
     col[a.id]=cc;trk[a.id]=t;occ[cc+'|'+L+'|'+t]=1;occL[cc+'|'+L]=1;if(st&&st.c===cc)(vb[cc]=vb[cc]||[]).push([st.lo,st.hi])});
+  /* el Fin siempre en la última columna */
+  {const lastC=Math.max(0,...acts.filter(a=>a.forma!=='Fin').map(a=>col[a.id]))+1;
+    acts.filter(a=>a.forma==='Fin'&&col[a.id]<lastC).forEach(a=>{const L=ln(a);delete occ[col[a.id]+'|'+L+'|'+trk[a.id]];let t=0;while(occ[lastC+'|'+L+'|'+t])t++;col[a.id]=lastC;trk[a.id]=t;occ[lastC+'|'+L+'|'+t]=1})}
   const nc=Math.max(1,...Object.values(col).map(x=>x+1));
   /* 2) geometría */
   const lw=150,cw=210,TH=122,top=14,bw=170,bh=78,PADT=32,gap=(cw-bw)/2;
@@ -525,47 +528,89 @@ function layoutFlow(d){
   const pill=(x,y,txt)=>{const w=txt.length*7+12;lb+=`<rect x="${x-w/2}" y="${y-9}" width="${w}" height="18" rx="9" fill="#fff" stroke="#cfe3dc"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0b5d4b">${esc(txt)}</text>`};
   const tgOf=(a,i)=>{if(a.forma==='Decisión'&&Array.isArray(a.ramas)&&a.ramas.length)return a.ramas.filter(r=>P[r.dest]&&r.dest!==a.id).map(r=>({id:r.dest,lbl:r.etiqueta}));
     let tg=(Array.isArray(a.sig)?a.sig:[]).filter(id=>P[id]&&id!==a.id).map(id=>({id,lbl:''}));if(!tg.length&&a.forma!=='Fin'&&acts[i+1])tg=[{id:acts[i+1].id,lbl:''}];return tg};
-  /* puntos de salida y entrada de cada figura */
+  /* ===== TRAZADO POR REGLAS (igual para todos los flujos) =====
+     Salida: actividad por la derecha (vertical si el destino está en su misma columna). Decisión: a la derecha la rama que sigue en la
+             misma fila (si no hay, la que llega más lejos hacia adelante); las demás abajo si van hacia abajo o atrás, arriba si van hacia arriba.
+             Nunca dos ramas por el mismo lado.
+     Entrada: una sola flecha por la izquierda (misma fila › camino principal › la más cercana); las demás por arriba (vienen de arriba)
+             o por abajo (vienen de abajo o son retornos); si no hay espacio, punto de encuentro.
+     Recorrido: solo tramos rectos a 90°. Se prueban todas las rutas posibles por los canales libres y se elige la de menor costo:
+             atravesar figura ≫ montarse sobre otra línea ≫ cruzar líneas > punto de encuentro > quiebres > longitud.
+             Se trazan primero las conexiones cortas, así quedan pegadas a las figuras y las largas van por fuera. */
+  const POS=r=>/^(s[ií]\b|s[ií]$|yes|ok|aprob|acept|cumple|correct|complet|v[aá]lid)/i.test(String(r||'').trim());
   const R=p=>p.x+bw+(p.dec?6:p.mk?-20:0),Lx=p=>p.x-(p.dec?6:p.mk?-20:0),B=p=>p.y+bh+(p.dec?8:p.mk?-14:0),T=p=>p.y-(p.dec?8:p.mk?-14:0);
-  /* llegadas por la izquierda: una sola; el resto por arriba/abajo o en un punto de encuentro */
-  const E=[];acts.forEach((a,i)=>{const p=P[a.id],L=tgOf(a,i).map((t,k)=>({a,p,q:P[t.id],k,lbl:t.lbl,tid:t.id}));
-    if(p.dec){/* cada rama sale por el lado que evita cruces: derecha si sigue en la misma fila, abajo si regresa o baja, arriba si sube */
-      const pref=e=>{const q=e.q;if(q.i<p.i||(q.i===p.i&&q.y>p.y))return['B','R','T'];if(q.i===p.i)return['T','R','B'];if(q.g===p.g)return['R','B','T'];return q.y>p.y?['B','R','T']:['T','R','B']};
-      const rank=e=>e.q.i>p.i&&e.q.g===p.g?0:(e.q.i<p.i?1:2),taken={};
-      L.slice().sort((x,y)=>rank(x)-rank(y)||x.k-y.k).forEach(e=>{const s=pref(e).find(s=>!taken[s])||'R';taken[s]=1;e.side=s})}
+  const edgeY=(q,x,top)=>{if(!q.dec)return top?T(q):B(q);const f=Math.max(0,1-Math.abs(x-q.cx)/(bw/2+6)),hh=(bh/2+8)*f;return top?q.cy-hh:q.cy+hh};
+  const E=[];
+  acts.forEach((a,i)=>{const p=P[a.id],L=tgOf(a,i).map((t,k)=>({a,p,q:P[t.id],k,lbl:t.lbl,tid:t.id,main:false}));
+    if(p.dec){let mi=L.findIndex(e=>POS(e.lbl));if(mi<0)mi=0;if(L[mi])L[mi].main=true;
+      /* derecha: la rama que sigue en la misma fila (la más cercana); si no hay, la que llega más lejos hacia adelante (va por fuera y la otra queda por dentro, sin cruce) */
+      const fw=L.filter(e=>e.q.g===p.g&&e.q.i>p.i).sort((x,y)=>x.q.i-y.q.i)[0]||L.filter(e=>e.q.i>p.i).sort((x,y)=>y.q.i-x.q.i||(y.main-x.main))[0];
+      const pref=e=>{const q=e.q;if(q.i===p.i)return q.y>p.y?['B','T','R']:['T','B','R'];if(q.i<p.i)return['B','T','R'];return q.y>p.y?['B','T','R']:q.y<p.y?['T','B','R']:['B','T','R']};
+      const taken={};if(fw){fw.side='R';taken.R=1}L.filter(e=>e!==fw).sort((x,y)=>(y.main-x.main)||x.k-y.k).forEach(e=>{const s=pref(e).find(s=>!taken[s])||'R';taken[s]=1;e.side=s})}
+    else L.forEach(e=>{e.main=true;e.side=e.q.i===p.i&&e.q.g!==p.g?(e.q.y>p.y?'B':'T'):'R'});
     L.forEach(e=>E.push(e))});
-  const inc={};E.forEach(e=>{if(e.q.i>e.p.i)(inc[e.tid]=inc[e.tid]||[]).push(e)});
-  const prim={};Object.entries(inc).forEach(([tid,L])=>{const q=P[tid];prim[tid]=L.slice().sort((x,y)=>(y.p.g===q.g)-(x.p.g===q.g)||(y.k===0)-(x.k===0)||y.p.i-x.p.i||Math.abs(x.p.g-q.g)-Math.abs(y.p.g-q.g))[0]});
-  const used2={},jn={},seg=[];
-  const chan={};const lane0=(y,key)=>{const n=chan[key]=(chan[key]||0)+1;return y+(n-1)*7};
-  const draw=(pts,e)=>{ed+=`<path d="${rpath(pts,10)}" fill="none" stroke="#7b8794" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#ar)"/>`};
-  E.forEach(e=>{const{p,q,k}=e;let pts,lp=null;
-    const exitR=!p.dec||e.side==='R',exitT=p.dec&&e.side==='T',exitB=p.dec&&e.side==='B';
-    const sx=exitR?R(p):p.cx,sy=exitR?p.cy:(exitB?B(p):T(p));
-    if(exitR)lp=[sx+14,sy-10];else lp=[sx+16,exitB?sy+12:sy-12];
-    const gR=p.x+bw+gap;/* canal vertical a la derecha del origen */
-    if(q.i===p.i){/* misma columna: vertical */
-      const dn=q.y>p.y,x=p.cx+(k&&!p.dec?12:0);pts=[[x,dn?B(p):T(p)],[x,dn?T(q)-3:B(q)+3]];if(p.dec)lp=[x+16,dn?B(p)+12:T(p)-12]}
-    else if(q.i<p.i){/* retorno: por debajo de la fila más baja de los dos */
-      const gl=Math.max(p.g,q.g),yb=rowY(gl)+bh+18,y=lane0(yb,'b'+gl),tx=q.cx-10+((chan['b'+gl]-1)%3)*10;
-      pts=exitR?[[sx,sy],[gR-6,sy],[gR-6,y],[tx,y],[tx,B(q)+3]]:[[sx,sy],[sx,y],[tx,y],[tx,B(q)+3]]}
-    else{const isPrim=prim[e.tid]===e;
-      /* rama de decisión hacia abajo/arriba: forma de L si el camino está libre */
-      if(!exitR&&((exitB&&q.y>p.y)||(exitT&&q.y<p.y))&&colFree(p.i,p.g,q.g)&&free(p.i,q.g)&&rowFree(q.g,p.i,q.i)&&isPrim){pts=[[sx,sy],[sx,q.cy],[Lx(q)-3,q.cy]]}
-      else if(isPrim){const y2=q.cy,m=q.i===p.i+1?gR:q.x-gap;
-        if(exitR&&rowFree(p.g,p.i,q.i))pts=[[sx,sy],[m,sy],[m,y2],[Lx(q)-3,y2]];
-        else if(exitR&&rowFree(q.g,p.i,q.i))pts=[[sx,sy],[gR,sy],[gR,y2],[Lx(q)-3,y2]];
-        else{const up=q.y<p.y||(q.y===p.y&&exitT),yc=up?lane0(p.y-(p.dec?24:16),'t'+p.g):lane0(B(p)+18,'b'+p.g);
-          pts=exitR?[[sx,sy],[gR,sy],[gR,yc],[q.x-gap,yc],[q.x-gap,y2],[Lx(q)-3,y2]]:[[sx,sy],[sx,yc],[q.x-gap,yc],[q.x-gap,y2],[Lx(q)-3,y2]]}}
-      else{/* llegada adicional: por abajo o por arriba del destino */
-        const n=used2[e.tid]=(used2[e.tid]||0)+1,below=p.g>=q.g,tx=q.cx+(n%2?1:-1)*Math.ceil(n/2)*14,ty=below?B(q)+3:T(q)-3;
-        if(colFree(q.i,p.g,q.g)&&(p.g===q.g||free(q.i,p.g))){
-          if(exitR&&p.g!==q.g&&rowFree(p.g,p.i,q.i))pts=[[sx,sy],[tx,sy],[tx,ty]];
-          else{const yc=below?lane0(B(p)+18,'b'+p.g):lane0(p.y-16,'t'+p.g);pts=exitR?[[sx,sy],[gR,sy],[gR,yc],[tx,yc],[tx,ty]]:[[sx,sy],[sx,yc],[tx,yc],[tx,ty]]}}
-        else{jn[e.tid]=1;const jx=q.x-gap,yc=lane0(B(p)+18,'b'+p.g);pts=exitR?[[sx,sy],[gR,sy],[gR,yc],[jx,yc],[jx,q.cy]]:[[sx,sy],[sx,yc],[jx,yc],[jx,q.cy]];
-          ed+=`<path d="${rpath(pts,10)}" fill="none" stroke="#7b8794" stroke-width="1.6" stroke-linejoin="round"/>`;pts=null}}}
-    if(pts)draw(pts,e);if(e.lbl&&lp)pill(lp[0],lp[1],e.lbl)});
-  Object.keys(jn).forEach(id=>{const q=P[id],jx=q.x-gap;ed+=`<path d="M${jx} ${q.cy}H${Lx(q)-3}" fill="none" stroke="#7b8794" stroke-width="1.6" marker-end="url(#ar)"/><circle cx="${jx}" cy="${q.cy}" r="5" fill="#7b8794" stroke="#fff" stroke-width="1.5"/>`});
+  const prim={};{const inc={};E.forEach(e=>{if(e.q.i>e.p.i)(inc[e.tid]=inc[e.tid]||[]).push(e)});
+    Object.entries(inc).forEach(([tid,L])=>{const q=P[tid];prim[tid]=L.slice().sort((x,y)=>(y.p.g===q.g)-(x.p.g===q.g)||(y.main-x.main)||y.p.i-x.p.i||Math.abs(x.p.g-q.g)-Math.abs(y.p.g-q.g)||x.p.o-y.p.o)[0]})}
+  /* canales libres: horizontales entre filas y verticales entre columnas, con varias pistas cada uno */
+  const slots=(lo,hi)=>{const c=(lo+hi)/2,o=[c];for(let d=8;d<=(hi-lo)/2+.1;d+=8)o.push(c+d,c-d);return o};
+  const bands=rows.map((r,gq)=>{const y=rowY(gq);return[y,y+bh]});
+  const HG=[];bands.forEach((b,k)=>{const lo=k?bands[k-1][1]+12:top+4,hi=b[0]-12;HG.push(slots(lo,Math.max(lo,hi)))});HG.push(slots(bands[bands.length-1][1]+12,H-18));
+  const colX=c=>lw+28+c*cw+gap,VG=[];for(let c=-1;c<nc;c++){const lo=c<0?lw+16:colX(c)+bw+8,hi=c+1<nc?colX(c+1)-8:W-16;VG.push(slots(lo,Math.max(lo,hi)))}
+  const vg=c=>VG[Math.max(0,Math.min(VG.length-1,c+1))]||[];/* canal a la derecha de la columna c */
+  const OB=acts.map(a=>{const p=P[a.id],sub=kids(d.id,a.id).length?10:0;return p.dec?{id:a.id,x0:p.x-6,x1:p.x+bw+6,y0:p.y-8,y1:p.y+bh+8}:p.mk?{id:a.id,x0:p.x+20,x1:p.x+bw-20,y0:p.y+14,y1:p.y+bh-14}:{id:a.id,x0:p.x,x1:p.x+bw,y0:p.y,y1:p.y+bh+sub}});
+  const segs=pts=>{const o=[];for(let j=1;j<pts.length;j++){const[a0,b0]=pts[j-1],[a1,b1]=pts[j];if(Math.abs(a0-a1)<.5&&Math.abs(b0-b1)<.5)continue;o.push({h:Math.abs(b0-b1)<.5,x0:Math.min(a0,a1),x1:Math.max(a0,a1),y0:Math.min(b0,b1),y1:Math.max(b0,b1)})}return o};
+  const DONE=[];
+  const cost=(e,pts,jn)=>{const S=segs(pts);let c=0;if(!S.length)return 1e9;
+    S.forEach((s,j)=>{if(s.x0<lw+12||s.x1>W-8||s.y0<top||s.y1>H-8)c+=1e6;
+      OB.forEach(o=>{if((j===0&&o.id===e.a.id)||(j===S.length-1&&o.id===e.tid))return;
+        if(s.x0<o.x1+3&&s.x1>o.x0-3&&s.y0<o.y1+3&&s.y1>o.y0-3)c+=1e6});
+      DONE.forEach(r=>{if(r.e.a.id===e.a.id&&r.e.side===e.side)return;const join=r.e.tid===e.tid&&r.td===e.td&&r.td!=='L';/* llegadas al mismo lado de la misma figura: pueden compartir tramo (se unen), pero no cruzarse */r.S.forEach(t=>{
+        if(join&&s.h===t.h)return;
+        if(s.h&&t.h){if(Math.abs(s.y0-t.y0)<5&&Math.min(s.x1,t.x1)-Math.max(s.x0,t.x0)>1)c+=5000}
+        else if(!s.h&&!t.h){if(Math.abs(s.x0-t.x0)<5&&Math.min(s.y1,t.y1)-Math.max(s.y0,t.y0)>1)c+=5000}
+        else{const hh=s.h?s:t,vv=s.h?t:s;if(vv.x0>hh.x0+.5&&vv.x0<hh.x1-.5&&hh.y0>vv.y0+.5&&hh.y0<vv.y1-.5)c+=1000}})})});
+    const last=S[S.length-1];if((last.x1-last.x0)+(last.y1-last.y0)<12)c+=400;
+    return c+(jn?300:0)+(S.length-1)*20+S.reduce((a,s)=>a+(s.x1-s.x0)+(s.y1-s.y0),0)*.02};
+  const range=(a,b)=>{const lo=Math.min(a,b),hi=Math.max(a,b),o=[];for(let k=lo;k<=hi;k++)o.push(k);return o};
+  const gapsBetween=(ga,gb)=>{const o=[];for(let k=Math.min(ga,gb);k<=Math.max(ga,gb)+1;k++)if(HG[k])o.push(...HG[k]);return o};
+  const route=(e,S,Tq,X1s,X2s,Ys)=>{const C=[],[sx,sy,sd]=S,[tx,ty,td]=Tq;
+    const okS=(x,y)=>sd==='R'?x>sx+8:sd==='B'?y>sy+8:y<sy-8,okT=(x,y)=>td==='L'?x<tx-8:td==='T'?y<ty-8:y>ty+8;
+    if(sd==='R'&&td==='L'){if(Math.abs(sy-ty)<.5&&tx>sx+8)C.push([[sx,sy],[tx,ty]]);
+      X1s.forEach(X=>{if(okS(X)&&okT(X))C.push([[sx,sy],[X,sy],[X,ty],[tx,ty]])});
+      X1s.forEach(X1=>{if(!okS(X1))return;X2s.forEach(X2=>{if(!okT(X2))return;Ys.forEach(Y=>C.push([[sx,sy],[X1,sy],[X1,Y],[X2,Y],[X2,ty],[tx,ty]]))})})}
+    else if(sd==='R'){if(okS(tx)&&okT(0,sy))C.push([[sx,sy],[tx,sy],[tx,ty]]);
+      X1s.forEach(X=>{if(!okS(X))return;Ys.forEach(Y=>{if(okT(0,Y))C.push([[sx,sy],[X,sy],[X,Y],[tx,Y],[tx,ty]])})})}
+    else if(td==='L'){if(okT(sx)&&okS(0,ty))C.push([[sx,sy],[sx,ty],[tx,ty]]);
+      Ys.forEach(Y=>{if(!okS(0,Y))return;X2s.forEach(X=>{if(okT(X))C.push([[sx,sy],[sx,Y],[X,Y],[X,ty],[tx,ty]])})})}
+    else{if(Math.abs(sx-tx)<.5&&okS(0,ty)&&okT(0,sy))C.push([[sx,sy],[tx,ty]]);
+      Ys.forEach(Y=>{if(okS(0,Y)&&okT(0,Y))C.push([[sx,sy],[sx,Y],[tx,Y],[tx,ty]])});
+      Ys.forEach(Y1=>{if(!okS(0,Y1))return;Ys.forEach(Y2=>{if(!okT(0,Y2))return;X1s.forEach(X=>C.push([[sx,sy],[sx,Y1],[X,Y1],[X,Y2],[tx,Y2],[tx,ty]]))})})}
+    return C};
+  const order=E.slice().sort((x,y)=>{const r=e=>e.q.i===e.p.i?0:prim[e.tid]===e?1:e.q.i>e.p.i?2:3,sp=e=>Math.abs(e.q.cx-e.p.cx)+Math.abs(e.q.cy-e.p.cy)*.6;return r(x)-r(y)||sp(x)-sp(y)});
+  const jdots=[],vcount={};
+  order.forEach(e=>{const{p,q}=e,isP=prim[e.tid]===e,back=q.i<p.i,same=q.i===p.i;
+    const vo=e.side==='R'?0:((vcount[e.a.id+e.side]=(vcount[e.a.id+e.side]||0)+1)-1)*12*(p.dec?0:1);
+    const S=e.side==='R'?[R(p),p.cy,'R']:e.side==='B'?[p.cx+vo,B(p),'B']:[p.cx+vo,T(p),'T'];
+    const ents=same?[q.y>p.y?'T':'B']:isP?['L']:back?['B']:p.g<q.g?['T']:p.g>q.g?['B']:['T','B'];
+    const cs=range(Math.min(p.i,q.i)-1,Math.max(p.i,q.i)),X1s=[...new Set([...vg(p.i),...vg(q.i-1),...vg(q.i),...cs.flatMap(vg)])],X2s=vg(q.i-1),Ys=gapsBetween(p.g,q.g);
+    /* también se puede empalmar con una llegada ya trazada a la misma figura (se unen en una sola entrada) */
+    DONE.filter(r=>r.e.tid===e.tid&&r.td!=='L').forEach(r=>r.S.forEach(s=>{if(s.h)Ys.push(s.y0);else{X1s.push(s.x0);X2s.push(s.x0)}}));
+    let best=null;const tryC=(C,jn,dx,td)=>{e.td=td;C.forEach(pts=>{const c=cost(e,pts,jn)+Math.abs(dx||0)*.5;if(!best||c<best.c)best={c,pts,jn,td}})};
+    ents.forEach(td=>{if(td==='L')tryC(route(e,S,[Lx(q)-3,q.cy,'L'],X1s,X2s,Ys),false,0,'L');
+      else [0,14,-14,28,-28].forEach(dx=>{const x=q.cx+dx,y=edgeY(q,x,td==='T')+(td==='T'?-3:3);tryC(route(e,S,[x,y,td],X1s,X2s,Ys),false,dx,td)})});
+    /* punto de encuentro sobre la llegada principal */
+    const pr=prim[e.tid],pd=pr&&DONE.find(r=>r.e===pr);
+    if(!isP&&!back&&!same&&pd&&(!best||best.c>=1000)){const ls=pd.S[pd.S.length-1];
+      if(ls.h)vg(q.i-1).forEach(jx=>{if(jx>ls.x0+6&&jx<ls.x1-6)tryC(route(e,S,[jx,q.cy,p.g<q.g?'T':'B'],X1s,X2s,Ys),[jx,q.cy],0,'J')})}
+    if(!best)return;e.td=best.td;
+    /* si se empalma con otra llegada a la misma figura, se marca el punto de unión */
+    if(!best.jn&&best.td!=='L'){const J=DONE.filter(r=>r.e.tid===e.tid&&r.td===best.td);const on=([x,y])=>J.some(r=>r.S.some(s=>x>=s.x0-.5&&x<=s.x1+.5&&y>=s.y0-.5&&y<=s.y1+.5));
+      for(let j=1;j<best.pts.length-1;j++)if(on(best.pts[j])){const[x0,y0]=best.pts[j-1],[x1,y1]=best.pts[j];let lo=0,hi=1;for(let it=0;it<20;it++){const m=(lo+hi)/2;on([x0+(x1-x0)*m,y0+(y1-y0)*m])?hi=m:lo=m}jdots.push([x0+(x1-x0)*hi,y0+(y1-y0)*hi]);break}}
+    DONE.push({e,td:best.td,S:segs(best.pts)});
+    ed+=`<path d="${rpath(best.pts,10)}" fill="none" stroke="#7b8794" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"${best.jn?'':' marker-end="url(#ar)"'}/>`;
+    if(best.jn)jdots.push(best.jn);
+    if(e.lbl){const[sx,sy]=S;e.side==='R'?pill(sx+14,sy-10,e.lbl):pill(sx+16,e.side==='B'?sy+12:sy-12,e.lbl)}});
+  jdots.forEach(([x,y])=>{ed+=`<circle cx="${x}" cy="${y}" r="5" fill="#7b8794" stroke="#fff" stroke-width="1.5"/>`});
   let bx='';
   acts.forEach((a,i)=>{const p=P[a.id],cx=p.cx,cy=p.cy,f=a.forma||'Actividad',sub=kids(d.id,a.id).length;
     if(f==='Decisión')bx+=`<path d="M${cx} ${p.y-8} L${p.x+bw+6} ${cy} L${cx} ${p.y+bh+8} L${p.x-6} ${cy}Z" fill="#fffbeb" stroke="#b45309" stroke-width="1.4" stroke-linejoin="round" filter="url(#s)"/>`;
@@ -573,7 +618,7 @@ function layoutFlow(d){
     else bx+=`<rect x="${p.x}" y="${p.y}" width="${bw}" height="${bh}" rx="6" fill="#ffffff" stroke="${sub?'#0b5d4b':'#cbd5e1'}" stroke-width="${sub?2:1.1}" filter="url(#s)"/>`;
     if(sub){const t=sub===1?'1 flujo de detalle':sub+' flujos de detalle',tw=t.length*5.4+14;bx+=`<rect x="${cx-tw/2}" y="${p.y+bh-9}" width="${tw}" height="17" rx="8.5" fill="#0b5d4b"/><text x="${cx}" y="${p.y+bh+3}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#fff">${t}</text>`}
     const fill=f==='Inicio'?'#0b5d4b':'#0f172a';
-    wrapTxt(a.nombre,f==='Decisión'?15:20).slice(0,f==='Decisión'?3:4).forEach((t,j,L)=>{bx+=`<text x="${cx}" y="${cy+(j-(L.length-1)/2)*17+5-(sub&&f!=='Decisión'?4:0)}" text-anchor="middle" font-size="${f==='Inicio'||f==='Fin'?12.5:13}" font-weight="${f==='Inicio'||f==='Fin'?600:500}" fill="${fill}">${esc(t)}</text>`})});
+    wrapTxt(a.nombre,f==='Decisión'?15:f==='Inicio'||f==='Fin'?17:20).slice(0,f==='Decisión'?3:f==='Inicio'||f==='Fin'?2:4).forEach((t,j,L)=>{bx+=`<text x="${cx}" y="${cy+(j-(L.length-1)/2)*17+5-(sub&&f!=='Decisión'?4:0)}" text-anchor="middle" font-size="${f==='Inicio'||f==='Fin'?12.5:13}" font-weight="${f==='Inicio'||f==='Fin'?600:500}" fill="${fill}">${esc(t)}</text>`})});
   g+=ed+bx+lb;
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Inter, Arial, Helvetica, sans-serif"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7b8794"/></marker><filter id="s" x="-10%" y="-10%" width="120%" height="135%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0f172a" flood-opacity=".10"/></filter></defs>${g}</svg>`;
   const L={svg,ar:H/W,pos,url:URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}))};
