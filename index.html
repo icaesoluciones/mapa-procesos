@@ -897,6 +897,11 @@ function applyTpl(i){const t=PLANT[i],tb=$('#aedBody');if(!t||!tb)return;tb.inne
   refreshSig();toast('Plantilla “'+t.n+'” cargada. Ajusta nombres y responsables a tu empresa.')}
 
 /* ================= caracterización ================= */
+/* responsabilidades del procedimiento: por responsable, lo que realiza (actividades, sin repetir) y lo que decide (decisiones, sin signos de pregunta) */
+function decTxt(s){s=String(s||'').replace(/[¿?]/g,'').trim();return s&&!(s[1]&&s[1]===s[1].toUpperCase()&&/[A-ZÁÉÍÓÚÑ]/.test(s[1]))?s.charAt(0).toLowerCase()+s.slice(1):s}
+function respDe(acts){const M={};acts.filter(a=>!isMark(a)).forEach(a=>{const r=(a.responsable||'').trim()||'Sin responsable',k=norm(r),g=M[k]=M[k]||{n:r,hace:[],decide:[],v:new Set()};
+    const txt=a.forma==='Decisión'?decTxt(a.nombre):String(a.nombre||'').trim(),key=(a.forma==='Decisión'?'d|':'a|')+norm(txt);if(!txt||g.v.has(key))return;g.v.add(key);(a.forma==='Decisión'?g.decide:g.hace).push(txt)});
+  return Object.values(M).map(g=>({n:g.n,partes:[g.hace.length&&['Realiza: ',g.hace.join('; ')+'.'],g.decide.length&&['Decide sobre: ',g.decide.join('; ')+'.']].filter(Boolean)}))}
 function happyPath(d){
   const acts=orderActs(d);if(!acts.length)return[];const idx=Object.fromEntries(acts.map((a,i)=>[a.id,i]));
   let cur=acts.find(a=>a.forma==='Inicio')||acts[0];const seen=new Set(),path=[];
@@ -971,7 +976,7 @@ const lines=t=>String(t||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
 const ulOf=t=>{const l=lines(t);return l.length?'<ul>'+l.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<p class="pend">Pendiente.</p>'};
 function procDoc(d,p,W,X,ver,vers){
   X=X||{ind:[],rie:[]};const acts=orderActs(d),nm=Object.fromEntries(acts.filter(a=>!isMark(a)).map((a,i)=>[a.id,i+1])),inP=new Set(W.flatMap(m=>m.acts));
-  const resp={};acts.filter(a=>!isMark(a)).forEach(a=>{const r=(a.responsable||'').trim()||'Sin responsable';const k=norm(r);(resp[k]=resp[k]||{n:r,l:[]}).l.push(a)});
+  const resp=respDe(acts);
   const fuera=acts.filter(a=>!inP.has(a.id)&&!isMark(a));
   const fila=a=>{const sb=subsOf(d,a);return `<tr><td>${nm[a.id]}</td><td><b>${esc(a.nombre)}</b>${a.forma!=='Decisión'&&(a.sig||[]).length>1?'<br><small>Pasa a: '+a.sig.map(x=>{const t=actOf(d,x);return t?(nm[t.id]?nm[t.id]+'. ':'')+esc(t.nombre):''}).filter(Boolean).join(' y ')+'</small>':''}${a.forma==='Decisión'?'<br><small>'+ramasOf(a).map(r=>{const t=actOf(d,r.dest);return esc(r.etiqueta)+' → '+(t?(nm[t.id]?nm[t.id]+'. ':'')+esc(t.nombre):'—')}).join('; ')+'</small>':''}${sb.length?`<br><small>Flujos de detalle: ${sb.map(s=>esc(s.nombre)).join(', ')}</small>`:''}</td><td>${esc(a.responsable||'')}</td><td>${esc(a.descripcion||'')}</td></tr>`};
   const img='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(layoutFlow(d).svg);
@@ -979,7 +984,7 @@ function procDoc(d,p,W,X,ver,vers){
   return `<table class="dh"><tr><td rowspan="2" class="dt"><small style="color:#6b7280;font-size:11px">PROCEDIMIENTO</small><br>${esc(titulo)}</td><td>Código<br><b>${esc(p.codigo||'—')}</b></td><td>Versión<br><b>${esc(ver)}</b></td></tr><tr><td>Elaborado por<br><b>${esc(p.elaboro||'—')}</b></td><td>Responsable<br><b>${esc(d.dueno||'—')}</b></td></tr></table>
   <h3>1. Objetivo</h3>${p.objetivo||d.objetivo?`<p>${esc(p.objetivo||d.objetivo)}</p>`:'<p class="pend">Pendiente.</p>'}
   <h3>2. Alcance</h3>${p.alcance?`<p>${esc(p.alcance)}</p>`:'<p class="pend">Pendiente.</p>'}
-  <h3>3. Responsabilidades</h3><ul>${Object.values(resp).map(r=>`<li><b>${esc(r.n)}:</b> ${r.l.map(a=>esc(a.nombre)).join('; ')}.</li>`).join('')}</ul>
+  <h3>3. Responsabilidades</h3><ul>${resp.map(r=>`<li><b>${esc(r.n)}</b>${r.partes.map(([l,x])=>`<br><span class="mut">${l}</span>${esc(x)}`).join('')}</li>`).join('')}</ul>
   <h3>4. Definiciones</h3>${ulOf(p.definiciones)}
   <h3>5. Documentos y registros</h3>${ulOf(p.referencias)}
   <h3>6. Caracterización (SIPOC)</h3><table class="sipd"><thead><tr><th>Proveedores</th><th>Entradas</th><th>Req. de entrada</th><th>Proceso macro</th><th>Salidas</th><th>Req. de salida</th><th>Clientes</th></tr></thead><tbody>${W.map((m,i)=>{const q=m.sipoc||{},c=t=>lines(t).map(esc).join('<br>')||'—';return `<tr><td>${c(q.p)}</td><td>${c(q.e)}</td><td>${c(q.re)}</td><td><b>${i+1}. ${esc(m.nombre)}</b></td><td>${c(q.s)}</td><td>${c(q.rs)}</td><td>${c(q.c)}</td></tr>`}).join('')}</tbody></table>
@@ -1148,13 +1153,13 @@ function PDFDoc(meta){
 async function procPdf(d,p,W,X,ver,vers){
   X=X||{ind:[],rie:[]};const titulo=d.raiz?'Flujo general de '+(d.nombre||'la empresa'):d.nombre;
   const acts=orderActs(d),nm=Object.fromEntries(acts.filter(a=>!isMark(a)).map((a,i)=>[a.id,i+1])),inP=new Set(W.flatMap(m=>m.acts)),fuera=acts.filter(a=>!inP.has(a.id)&&!isMark(a));
-  const resp={};acts.filter(a=>!isMark(a)).forEach(a=>{const r=(a.responsable||'').trim()||'Sin responsable';const k=norm(r);(resp[k]=resp[k]||{n:r,l:[]}).l.push(a)});
+  const resp=respDe(acts);
   const P=PDFDoc({title:'Procedimiento '+titulo,left:titulo,right:[p.codigo,'Versión '+ver].filter(Boolean).join('  ·  '),foot:(BOOT.cliente?BOOT.cliente.nombre+'  ·  ':'')+'Generado el '+fmtD(new Date().toISOString())});
   const g=(t,c)=>({t,sz:7.5,c:c||'#6b7280'}),v=t=>({t:t||'—',st:'b',sz:9.5});
   P.table(null,[[[g('PROCEDIMIENTO'),{t:titulo,st:'b',sz:14,c:'#0b5d4b'}],[g('Código'),v(p.codigo)],[g('Versión'),v(ver)]],[[g('Objetivo del flujo'),{t:d.objetivo||'—',sz:9}],[g('Elaborado por'),v(p.elaboro)],[g('Responsable'),v(d.dueno)]]],[52,24,24]);
   const pend=t=>t?P.para(t):P.para('Pendiente.',{st:'i',c:'#b42318'}),lst=t=>{const l=lines(t);l.length?P.bullets(l):P.para('Pendiente.',{st:'i',c:'#b42318'})};
   P.h1('1. Objetivo');pend(p.objetivo||d.objetivo);P.h1('2. Alcance');pend(p.alcance);
-  P.h1('3. Responsabilidades');P.bullets(Object.values(resp).map(r=>[{t:r.n+': ',st:'b'},{t:r.l.map(a=>a.nombre).join('; ')+'.'}]));
+  P.h1('3. Responsabilidades');P.bullets(resp.map(r=>[{t:r.n+'. ',st:'b'},...r.partes.flatMap(([l,x],j)=>[{t:(j?' ':'')+l,st:'b'},{t:x}])]));
   P.h1('4. Definiciones');lst(p.definiciones);P.h1('5. Documentos y registros');lst(p.referencias);
   P.h1('6. Caracterización (SIPOC)');P.table(['Proveedores','Entradas','Req. de entrada','Proceso macro','Salidas','Req. de salida','Clientes'],W.map((m,i)=>{const q=m.sipoc||{},c=t=>[{t:lines(t).join('\n')||'—',sz:8}];return[c(q.p),c(q.e),c(q.re),[{t:(i+1)+'. '+m.nombre,st:'b',sz:8.5},{t:m.responsable||'',sz:7.5,c:'#6b7280'}],c(q.s),c(q.rs),c(q.c)]}),[13,14,15,16,14,15,13],{fill:[null,null,null,'#f1f7f5']});
   const fila=a=>{const sb=subsOf(d,a),cel=[{t:a.nombre,st:'b'}];if(a.forma!=='Decisión'&&(a.sig||[]).length>1)cel.push({t:'Pasa a: '+a.sig.map(x=>{const t=actOf(d,x);return t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:''}).filter(Boolean).join(' y '),sz:8,c:'#6b7280'});if(a.forma==='Decisión')cel.push({t:ramasOf(a).map(r=>{const t=actOf(d,r.dest);return r.etiqueta+' → '+(t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:'—')}).join('; '),sz:8,c:'#6b7280'});if(sb.length)cel.push({t:'Flujos de detalle: '+sb.map(s=>s.nombre).join(', '),sz:8,c:'#0b5d4b'});return[String(nm[a.id]),cel,a.responsable||'',a.descripcion||'']};
@@ -1178,13 +1183,13 @@ async function procDocx(d,p,W,X,ver,vers){
   const H1=t=>P(t,{st:'Titulo1'}),H2=t=>P(t,{st:'Titulo2'}),pend=t=>t?P(t):P('Pendiente.',{i:1,c:'B42318'});
   const lst=t=>{const l=lines(t);return l.length?l.map(x=>P('• '+x,{list:1,after:40})).join(''):P('Pendiente.',{i:1,c:'B42318'})};
   const acts=orderActs(d),nm=Object.fromEntries(acts.filter(a=>!isMark(a)).map((a,i)=>[a.id,i+1])),inP=new Set(W.flatMap(m=>m.acts)),fuera=acts.filter(a=>!inP.has(a.id)&&!isMark(a));
-  const resp={};acts.filter(a=>!isMark(a)).forEach(a=>{const r=(a.responsable||'').trim()||'Sin responsable';const k=norm(r);(resp[k]=resp[k]||{n:r,l:[]}).l.push(a)});
+  const resp=respDe(acts);
   const fila=a=>{const sb=subsOf(d,a),extra=[];if(a.forma!=='Decisión'&&(a.sig||[]).length>1)extra.push('Pasa a: '+a.sig.map(x=>{const t=actOf(d,x);return t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:''}).filter(Boolean).join(' y '));if(a.forma==='Decisión')extra.push(ramasOf(a).map(r=>{const t=actOf(d,r.dest);return r.etiqueta+' → '+(t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:'—')}).join('; '));if(sb.length)extra.push('Flujos de detalle: '+sb.map(s=>s.nombre).join(', '));
     return[String(nm[a.id]),[P(a.nombre,{b:1,after:0,sz:20}),...extra.map(x=>P(x,{after:0,sz:18,c:'6B7280'}))],a.responsable||'',a.descripcion||'']};
   const titulo=d.raiz?'Flujo general de '+(d.nombre||'la empresa'):d.nombre;let s=6;
   let b=tbl(null,[[[P('PROCEDIMIENTO',{sz:16,c:'6B7280',after:0}),P(titulo,{b:1,sz:30,c:'0B5D4B',after:0})],[P('Código',{sz:16,c:'6B7280',after:0}),P(p.codigo||'—',{b:1,after:0})],[P('Versión',{sz:16,c:'6B7280',after:0}),P(ver,{b:1,after:0})]],
     ['',[P('Elaborado por',{sz:16,c:'6B7280',after:0}),P(p.elaboro||'—',{b:1,after:0})],[P('Responsable',{sz:16,c:'6B7280',after:0}),P(d.dueno||'—',{b:1,after:0})]]],[4800,2300,2300]);
-  b+=H1('1. Objetivo')+pend(p.objetivo||d.objetivo)+H1('2. Alcance')+pend(p.alcance)+H1('3. Responsabilidades')+Object.values(resp).map(r=>P([run(r.n+': ',{b:1}),run(r.l.map(a=>a.nombre).join('; ')+'.')],{list:1,after:40})).join('');
+  b+=H1('1. Objetivo')+pend(p.objetivo||d.objetivo)+H1('2. Alcance')+pend(p.alcance)+H1('3. Responsabilidades')+resp.map(r=>P([run(r.n+'. ',{b:1}),...r.partes.flatMap(([l,x],j)=>[run((j?' ':'')+l,{b:1}),run(x)])],{list:1,after:40})).join('');
   b+=H1('4. Definiciones')+lst(p.definiciones)+H1('5. Documentos y registros')+lst(p.referencias);
   b+=H1('6. Caracterización (SIPOC)')+tbl(['Proveedores','Entradas','Req. de entrada','Proceso macro','Salidas','Req. de salida','Clientes'],W.map((m,i)=>{const q=m.sipoc||{},c=t=>lines(t).map(x=>P(x,{after:0,sz:17}));return[c(q.p),c(q.e),c(q.re),[P((i+1)+'. '+m.nombre,{b:1,after:0,sz:17})],c(q.s),c(q.rs),c(q.c)]}),[1250,1350,1400,1500,1350,1400,1250]);
   b+=H1('7. Descripción de actividades');W.forEach((m,i)=>{b+=H2(`7.${i+1} ${m.nombre}${m.responsable?' · '+m.responsable:''}`)+tbl(['#','Actividad','Responsable','Descripción'],m.acts.map(id=>actOf(d,id)).filter(Boolean).map(fila),[500,3200,1900,3800])});
