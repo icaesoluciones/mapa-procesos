@@ -317,6 +317,8 @@ dialog{border-radius:10px}
 
 .regchip{margin-left:8px;border:1px solid #f0c98a;background:#fff8ec;color:#92400e;border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer}.regchip.ok{border-color:#a7d7c5;background:#eef8f3;color:#0b5d4b;cursor:default}
 .rgf{border:1px solid var(--line2);border-radius:8px;padding:6px 12px 10px;margin:12px 0 0}.rgf legend{font-weight:700;font-size:13.5px;padding:0 6px}.exl .lbl{display:block;font-size:13px;font-weight:600;margin:6px 0 4px}.exr{display:grid;grid-template-columns:1fr 1fr 32px;gap:6px;margin-bottom:6px}.exr input{margin:0;width:100%;font:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;min-height:38px}.exr .ic{align-self:center}
+.wzh{display:flex;align-items:center;gap:10px}.wzbar{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}.wzbar i{display:block;height:100%;background:var(--pri)}.wzs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}.sugc{cursor:pointer;border:1px dashed #c7d2fe;background:#f5f7ff;color:#3730a3}.sugc:hover{background:#eef2ff}
+.bdg.wifb{right:auto;left:-6px;background:#eef2ff;color:#3730a3;box-shadow:0 0 0 1px #c7d2fe}.wifi{margin:4px 0 8px;font-size:13.5px;line-height:1.45}.wif .btn{margin-top:2px}
 .rgl dl{margin:4px 0 0}.rgl dt{font-size:12px;color:var(--mut);margin-top:6px}.rgl dd{margin:0;font-size:13.5px}.rg{font-size:12px;color:#374151;margin-top:3px}
 .dchks{max-height:240px;overflow:auto;border:1px solid var(--line2);border-radius:6px;padding:4px 0;margin:-4px 0 4px;background:#fff}.dchk{display:flex!important;align-items:center;gap:8px;margin:0!important;padding:4px 8px;font-size:13.5px;cursor:pointer}.dchk:hover{background:var(--pri2)}.dchk input{width:17px!important;height:17px;min-height:0!important;margin:0!important;padding:0!important;flex:none;accent-color:var(--pri)}.dchk{color:var(--ink)!important;font-weight:400!important;line-height:1.35}.dgrp{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding:8px 8px 2px}
 .dh{margin:18px 0 8px;font-size:15px}.dhint{font-size:12.5px;margin:-2px 0 6px;line-height:1.45}.rpdoc{table-layout:fixed}.rpdoc th:nth-child(1){width:36%}.rpdoc th:nth-child(2){width:30%}.rpdoc th:nth-child(3){width:14%}.rpdoc th:nth-child(4){width:20%}.dpc{display:inline-block;margin:0 8px 2px 0;font-size:13px}.dact{white-space:nowrap;text-align:right}.dact .btn{margin-left:4px}.dfor{margin:0 0 10px;padding:8px 12px;background:var(--pri2);border-radius:6px;font-size:13.5px}.seg .cnt{font-size:11.5px;background:var(--line);border-radius:9px;padding:0 6px;margin-left:4px}
@@ -721,7 +723,7 @@ function overlay(){
   const d=D(S.cur),ov=$('#ov');if(!ov||!d)return;
   ov.innerHTML=(d.actividades||[]).map(a=>{const z=zoneOf(d,a);if(!z)return'';
     const sids=new Set(subsOf(d,a).flatMap(s=>subtree(s.id))),n=Object.values(S.items).filter(i=>isOpenOp(i)&&((i.diagramaId===d.id&&i.actividadId===a.id)||sids.has(i.diagramaId))).length;
-    return `<button class="hs${a.id===S.sel?' sel':''}" data-a="act" data-id="${esc(a.id)}" style="left:${num(z.x)*100}%;top:${num(z.y)*100}%;width:${num(z.w)*100}%;height:${num(z.h)*100}%" aria-label="${esc(a.nombre)}">${n?`<span class="bdg" title="Oportunidades de mejora abiertas">${n===1?'1 mejora':n+' mejoras'}</span>`:''}</button>`}).join('')}
+    return `<button class="hs${a.id===S.sel?' sel':''}" data-a="act" data-id="${esc(a.id)}" style="left:${num(z.x)*100}%;top:${num(z.y)*100}%;width:${num(z.w)*100}%;height:${num(z.h)*100}%" aria-label="${esc(a.nombre)}">${n?`<span class="bdg" title="Oportunidades de mejora abiertas">${n===1?'1 mejora':n+' mejoras'}</span>`:''}${exOf(a).length?`<span class="bdg wifb" title="Situaciones previstas: qué hacer si…">${exOf(a).length} qué pasa si</span>`:''}</button>`}).join('')}
 
 /* ================= panel lateral ================= */
 function drawer(){
@@ -739,7 +741,8 @@ function drawer(){
     h=`<button class="xclose" data-a="close-dr" aria-label="Cerrar">×</button><p class="eye">${esc(a.forma&&a.forma!=='Actividad'?a.forma:'Actividad')}</p><h3>${esc(a.nombre)}</h3>
     <dl><dt>Responsable</dt><dd>${esc(a.responsable||'—')}</dd>${a.forma!=='Decisión'&&(a.sig||[]).length>1?`<dt>Pasa a</dt><dd>${a.sig.map(x=>{const t=actOf(d,x);return t?esc(t.nombre):''}).filter(Boolean).join('<br>')}</dd>`:''}${a.forma==='Decisión'?`<dt>Opciones</dt><dd>${ramasOf(a).map(r=>{const t=actOf(d,r.dest);return esc(r.etiqueta)+' → '+(t?esc(t.nombre):'<i>sin destino</i>')}).join('<br>')}</dd>`:''}</dl>
     ${a.descripcion?`<div class="desc">${esc(a.descripcion)}</div>`:'<p class="mut">Sin descripción.</p>'}
-    ${(()=>{const R=reglasDe(a);return R.length?`<div class="dsec rgl"><h4>Reglas</h4><dl>${R.map(([l,x])=>`<dt>${esc(l)}</dt><dd>${l==='Documento'?`<button class="lnk" data-a="doc-open" data-id="${esc(a.docId)}">${esc(x)}</button>`:esc(x)}</dd>`).join('')}</dl></div>`:canWrite?`<p class="hint">${a.forma==='Decisión'?'Agrega el criterio de cada opción y quién decide':'Agrega sistema, tiempo estándar, documento y excepciones'} en <b>Editar actividad</b>.</p>`:''})()}
+    ${(()=>{const R=reglasDe(a,true);return R.length?`<div class="dsec rgl"><h4>Reglas</h4><dl>${R.map(([l,x])=>`<dt>${esc(l)}</dt><dd>${l==='Documento'?`<button class="lnk" data-a="doc-open" data-id="${esc(a.docId)}">${esc(x)}</button>`:esc(x)}</dd>`).join('')}</dl></div>`:canWrite?`<p class="hint">${a.forma==='Decisión'?'Agrega el criterio de cada opción y quién decide':'Agrega sistema, tiempo estándar y documento'} en <b>Editar actividad</b>.</p>`:''})()}
+    ${exOf(a).length||canWrite?`<div class="dsec wif"><h4>¿Qué pasa si…?</h4>${exOf(a).map(x=>`<p class="wifi"><b>Si</b> ${esc(x.si||'…')}<br><b>→</b> ${esc(x.hacer||'…')}</p>`).join('')||'<p class="hint">Situaciones que pueden pasar en este paso y cómo actuar. Ej.: si el transportista no está disponible → llamar al alterno.</p>'}${canWrite?'<button class="btn sm" data-a="wif-add">+ Agregar situación</button>':''}</div>`:''}
     ${canWrite?`<div class="row"><button class="btn sm" data-a="act-edit">Editar actividad</button><button class="btn sm" data-a="act-mv" data-d="-1"${ord.indexOf(a)===0?' disabled':''} aria-label="Mover antes">‹ Antes</button><button class="btn sm" data-a="act-mv" data-d="1"${ord.indexOf(a)===ord.length-1?' disabled':''} aria-label="Mover después">Después ›</button></div>`:''}
     <div class="dsec"><h4>Flujos de detalle de esta actividad${subs.length?` (${subs.length})`:''}</h4>
     ${subs.length?subs.map(flowCard).join(''):`<p class="hint">${canWrite?'Baja al siguiente nivel: uno o varios flujos que detallan cómo se hace esta actividad.':'Sin flujos de detalle.'}</p>`}
@@ -823,7 +826,7 @@ function actsDlg(dictar){
       ramas:dec?r.ramasTxt.map((x,j)=>{const et=x.etiqueta||('Opción '+(j+1)),O=old[r.id]&&Array.isArray(old[r.id].ramas)?old[r.id].ramas:[],o=O.find(z=>norm(z.etiqueta)===norm(et))||O[j]||{};return{etiqueta:et,dest:okIds.has(x.dest)&&x.dest!==r.id?x.dest:'',...(o.criterio?{criterio:o.criterio}:{})}}):[]}});
     const inc=acts.filter(a=>a.forma==='Decisión'&&(a.ramas.length<2||a.ramas.some(x=>!x.dest)));
     gone.forEach(a=>opsOf(d.id).filter(i=>i.actividadId===a.id).forEach(it=>put('items',{...it,actividadId:null})));
-    ck='';put('diagramas',{...D(d.id),actividades:acts,revisado:true});toast(inc.length?'Guardado. Revisa la decisión “'+inc[0].nombre+'”: necesita al menos 2 opciones con destino.':'Actividades guardadas.')},null,true);
+    ck='';put('diagramas',{...D(d.id),actividades:acts,revisado:true});setTimeout(()=>regPrompt(d.id),400);toast(inc.length?'Guardado. Revisa la decisión “'+inc[0].nombre+'”: necesita al menos 2 opciones con destino.':'Actividades guardadas.')},null,true);
   refreshSig();if(dictar)setTimeout(startDictado,200)}
 function actDlg(a){const d=D(S.cur);
   openDlg(`<h3>Editar actividad</h3><label>Actividad<input name="nombre" required value="${esc(a.nombre)}"></label>
@@ -834,13 +837,18 @@ function actDlg(a){const d=D(S.cur);
   ${a.forma==='Decisión'?ramasOf(a).map((r,j)=>{const t=actOf(d,r.dest);return `<label>Criterio para «${esc(r.etiqueta)}»${t?` <span class="mut">→ ${esc(t.nombre)}</span>`:''}<input name="crit" data-j="${j}" value="${esc(r.criterio||'')}" placeholder="${j?'Ej.: margen menor a 18 %':'Ej.: margen ≥ 18 % y anticipo ≥ 30 %'}"></label>`}).join('')+`<label>Quién decide y hasta qué límite<input name="autoridad" value="${esc(a.autoridad||'')}" placeholder="Ej.: Gerencia hasta RD$1 MM; más de eso, Consejo"></label><p class="hint">Las opciones de la decisión se editan en “Editar actividades”.</p>`:''}
   <div class="two"><label>Sistema / ERP<input name="sistema" value="${esc(a.sistema||'')}" placeholder="Ej.: SAP B1 › Compras › Orden de compra"></label><label>Tiempo estándar<input name="tiempo" value="${esc(a.tiempo||'')}" placeholder="Ej.: 2 días hábiles"></label></div>
   <label>Documento o registro<select name="docId"><option value="">— Ninguno —</option>${DOCCL.map(([k,tt])=>{const L=docs().filter(x=>x.clase===k);return L.length?`<optgroup label="${tt}">${L.map(x=>`<option value="${esc(x.id)}"${x.id===a.docId?' selected':''}>${esc(x.titulo)}</option>`).join('')}</optgroup>`:''}).join('')}</select>${docs().length?'':'<span class="hint">Agrégalos en Repositorio › Políticas, procedimientos y formularios.</span>'}</label>
-  <div class="exl"><span class="lbl">Excepciones: qué hacer si…</span><div id="exRows">${(exOf(a).length?exOf(a):[{}]).map(exRow).join('')}</div><button type="button" class="btn sm ghost" data-a="ex-add">+ Agregar excepción</button></div></fieldset>
+  <div class="exl"><span class="lbl">¿Qué pasa si…? <span class="mut" style="font-weight:400">Situaciones que pueden pasar en este paso y cómo actuar</span></span><div id="exRows">${(exOf(a).length?exOf(a):[{}]).map(exRow).join('')}</div><button type="button" class="btn sm ghost" data-a="ex-add">+ Agregar situación</button></div></fieldset>
   <div class="row end" style="margin-top:12px"><button type="button" class="btn dang" data-a="act-del" style="margin-right:auto">${subsOf(d,a).length?'Eliminar actividad y sus flujos de detalle':'Eliminar actividad'}</button><button type="button" class="btn" data-a="dlg-close">Cancelar</button><button class="btn pri">Guardar</button></div>`,
   fd=>{const cur=D(d.id),tx=k=>String(fd.get(k)||'').trim(),si=fd.getAll('ex_si'),ha=fd.getAll('ex_hacer'),cr=fd.getAll('crit');
     const ex=si.map((s,j)=>({si:String(s).trim(),hacer:String(ha[j]||'').trim()})).filter(x=>x.si||x.hacer);
     put('diagramas',{...cur,actividades:(cur.actividades||[]).map(x=>{if(x.id!==a.id)return x;const n={...x,nombre:tx('nombre'),responsable:tx('responsable'),forma:fd.get('forma'),descripcion:tx('descripcion'),sistema:tx('sistema'),tiempo:tx('tiempo'),docId:tx('docId'),excepciones:ex};
       if(x.forma==='Decisión'){n.ramas=ramasOf(x).map((r,j)=>({...r,criterio:String(cr[j]||'').trim()}));n.autoridad=tx('autoridad')}return n})})},null,true)}
-const exRow=x=>`<div class="exr"><input name="ex_si" value="${esc(x.si||'')}" placeholder="Si pasa… (ej.: el cliente no responde en 5 días)" aria-label="Situación"><input name="ex_hacer" value="${esc(x.hacer||'')}" placeholder="Hacer… (ej.: escalar a Gerencia)" aria-label="Qué hacer"><button type="button" class="ic" data-a="ex-del" aria-label="Quitar">×</button></div>`;
+function wifDlg(a){const d=D(S.cur);openDlg(`<h3>¿Qué pasa si…?</h3><p class="mut">${esc(a.nombre)}</p>
+  <label>Si…<input name="si" required placeholder="Ej.: el transportista no está disponible"></label>
+  <label>Entonces…<textarea name="hacer" rows="3" required placeholder="Ej.: llamar al transportista alterno de la lista aprobada y avisar al cliente del nuevo horario"></textarea></label>
+  <div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="dlg-close">Cancelar</button><button class="btn pri">Agregar</button></div>`,
+  fd=>{const cur=D(d.id),x={si:String(fd.get('si')).trim(),hacer:String(fd.get('hacer')).trim()};put('diagramas',{...cur,actividades:(cur.actividades||[]).map(y=>y.id===a.id?{...y,excepciones:[...exOf(y),x]}:y)});toast('Situación agregada.')})}
+const exRow=x=>`<div class="exr"><input name="ex_si" value="${esc(x.si||'')}" placeholder="Si… (ej.: el transportista no está disponible)" aria-label="Situación"><input name="ex_hacer" value="${esc(x.hacer||'')}" placeholder="Entonces… (ej.: llamar al transportista alterno de la lista)" aria-label="Qué hacer"><button type="button" class="ic" data-a="ex-del" aria-label="Quitar">×</button></div>`;
 
 
 /* ================= dictado (palabras clave, sin IA) ================= */
@@ -917,16 +925,50 @@ function respDe(acts){const M={};acts.filter(a=>!isMark(a)).forEach(a=>{const r=
 /* ===== reglas del proceso (opcionales): criterio y autoridad de las decisiones, sistema/ERP, tiempo estándar, documento y excepciones ===== */
 const exOf=a=>(a.excepciones||[]).filter(x=>x&&(String(x.si||'').trim()||String(x.hacer||'').trim()));
 const docLbl=x=>((DOCCL.find(c=>c[0]===x.clase)||[])[2]||'Documento')+': '+x.titulo;
-function reglasDe(a){const o=[];
+function reglasDe(a,sinEx){const o=[];
   if(a.forma==='Decisión'){ramasOf(a).forEach(r=>{if(String(r.criterio||'').trim())o.push(['Criterio «'+r.etiqueta+'»',r.criterio])});if(a.autoridad)o.push(['Quién decide',a.autoridad])}
   if(a.sistema)o.push(['Sistema / ERP',a.sistema]);if(a.tiempo)o.push(['Tiempo estándar',a.tiempo]);
   const dc=a.docId&&S.items[a.docId];if(dc&&dc.tipo==='doc')o.push(['Documento',docLbl(dc)]);
-  exOf(a).forEach(x=>o.push(['Excepción','Si '+String(x.si||'…').trim()+' → '+String(x.hacer||'…').trim()]));return o}
-function regEstado(d){const A=(d.actividades||[]).filter(a=>!isMark(a)),dec=A.filter(a=>a.forma==='Decisión'),ac=A.filter(a=>a.forma!=='Decisión');
-  const dOk=a=>ramasOf(a).some(r=>String(r.criterio||'').trim())&&String(a.autoridad||'').trim(),aOk=a=>String(a.tiempo||'').trim();
-  return{dec:dec.length,decOk:dec.filter(dOk).length,act:ac.length,actOk:ac.filter(aOk).length,falta:[...dec.filter(a=>!dOk(a)),...ac.filter(a=>!aOk(a))][0]}}
-function regChip(d){if(!canWrite)return'';const e=regEstado(d);if(!e.dec&&!e.act)return'';const ok=e.decOk===e.dec&&e.actOk===e.act;
-  return `<button class="regchip${ok?' ok':''}" ${e.falta&&canWrite?`data-a="reg-next" data-id="${esc(e.falta.id)}"`:''} title="${ok?'Todas las decisiones tienen criterio y quién decide; todas las actividades, tiempo estándar.':'Clic para completar la siguiente'}">Reglas: ${e.dec?`decisiones ${e.decOk}/${e.dec}`:''}${e.dec&&e.act?' · ':''}${e.act?`tiempos ${e.actOk}/${e.act}`:''}</button>`}
+  if(!sinEx)exOf(a).forEach(x=>o.push(['Qué pasa si','Si '+String(x.si||'…').trim()+' → '+String(x.hacer||'…').trim()]));return o}
+function wifRows(d){const acts=orderActs(d),nm={};let k=0;acts.forEach(a=>{if(!isMark(a))nm[a.id]=++k});return acts.flatMap(a=>exOf(a).map(x=>({n:nm[a.id]||'',act:a.nombre,si:String(x.si||'').trim(),hacer:String(x.hacer||'').trim()})))}
+/* un paso queda "revisado" cuando quien diseña el flujo lo pasó por el asistente de reglas (aunque decida que no necesita nada) o ya tiene reglas */
+const wizActs=d=>orderActs(d).filter(a=>!isMark(a));
+const revisado=a=>!!a.rev||reglasDe(a).length>0;
+function regEstado(d){const A=wizActs(d);return{n:A.length,ok:A.filter(revisado).length,falta:A.find(a=>!revisado(a))}}
+function regChip(d){if(!canWrite)return'';const e=regEstado(d);if(!e.n)return'';const ok=e.ok===e.n;
+  return `<button class="regchip${ok?' ok':''}" data-a="wiz" title="${ok?'Todos los pasos revisados. Clic para repasarlos.':'Revisa qué puede pasar en cada paso: criterios, tiempos y situaciones previstas'}">${ok?'✓ Reglas revisadas':`Revisar reglas · ${e.ok}/${e.n}`}</button>`}
+/* ===== asistente de reglas: recorre los pasos uno a uno; lo que no aplique se deja vacío y se sigue ===== */
+const SUGW=[[/transport|camion|cami[oó]n|flete|log[ií]st|ruta/,['el transportista no está disponible','el vehículo llega con daños o tarde']],
+  [/client/,['el cliente no responde','el cliente cambia lo solicitado']],[/proveed|suplid/,['el proveedor no tiene disponibilidad','el proveedor se retrasa']],
+  [/coordin|contact|llam|agend|program|cita|visita/,['la otra parte no está disponible','no responde en el plazo acordado','cambia la fecha a última hora']],
+  [/aprob|autoriz|firm|valid|revis|verific|inspecc|evalu/,['no aprueba o pide cambios','la persona que aprueba está ausente','faltan datos para decidir']],
+  [/envi|entreg|despach|notific|comunic|mand/,['no llega o llega incompleto','el destinatario no confirma recepción','hay que corregir y reenviar']],
+  [/recib|recep|llega|descarg/,['llega incompleto','llega con daños','llega fuera de fecha']],
+  [/pag|cobr|factur|transfer/,['no hay fondos o falta aprobación','el monto no coincide','el cliente no paga en la fecha']],
+  [/compr|cotiz|orden|proveed|solicit|pedid/,['el proveedor no tiene disponibilidad','el precio supera el presupuesto','el proveedor se retrasa']],
+  [/prepar|elabor|arm|calcul|cuantif|dise[nñ]|redact|crear/,['falta información para hacerlo','hay cambios después de terminado','se retrasa más del tiempo estándar']]];
+function sugWif(a){const n=deacc(a.nombre),o=[],k3=x=>deacc(x).split(' ').slice(-3).join(' '),seen=new Set();SUGW.forEach(([re,L])=>{if(re.test(n))L.forEach(x=>{if(!seen.has(k3(x))){seen.add(k3(x));o.push(x)}})});['se retrasa más del tiempo estándar','el responsable no está disponible'].forEach(x=>{if(!seen.has(k3(x))){seen.add(k3(x));o.push(x)}});
+  const ya=new Set(exOf(a).map(x=>norm(x.si)));return o.filter(x=>!ya.has(norm(x))).slice(0,5)}
+const WIZ={id:null,i:0};
+function wizOpen(id,start){const d=D(id);if(!d||!canWrite)return;const A=wizActs(d);if(!A.length)return;WIZ.id=id;let i=start!=null?start:A.findIndex(a=>!revisado(a));WIZ.i=i<0?0:i;wizStep()}
+function wizStep(){const d=D(WIZ.id),A=wizActs(d),a=A[WIZ.i];if(!a)return;const dec=a.forma==='Decisión',last=WIZ.i===A.length-1;
+  openDlg(`<div class="wzh"><span class="mut">Paso ${WIZ.i+1} de ${A.length}</span><div class="wzbar"><i style="width:${Math.round(100*(WIZ.i)/A.length)}%"></i></div></div>
+  <h3 style="margin:6px 0 2px">${esc(a.nombre)}</h3><p class="mut" style="margin:0 0 10px">${esc(a.responsable||'Sin responsable')}${dec?' · decisión':''}</p>
+  ${dec?ramasOf(a).map((r,j)=>{const t=actOf(d,r.dest);return `<label>¿Cuándo es «${esc(r.etiqueta)}»?${t?` <span class="mut">→ ${esc(t.nombre)}</span>`:''}<input name="crit" value="${esc(r.criterio||'')}" placeholder="${j?'Ej.: margen menor a 18 %':'Ej.: margen ≥ 18 % y anticipo ≥ 30 %'}"></label>`}).join('')+`<label>¿Quién decide y hasta qué límite?<input name="autoridad" value="${esc(a.autoridad||'')}" placeholder="Ej.: Gerencia hasta RD$1 MM; más de eso, Consejo"></label>`
+  :`<label>¿Cuánto debería tardar?<input name="tiempo" value="${esc(a.tiempo||'')}" placeholder="Ej.: 2 días hábiles"></label>`}
+  <div class="exl"><span class="lbl">¿Qué puede pasar en este paso? <span class="mut" style="font-weight:400">Si no aplica, déjalo vacío y sigue.</span></span>
+  <div class="wzs">${sugWif(a).map(s=>`<button type="button" class="chip sugc" data-a="wiz-sug" data-t="${esc(s)}">Si ${esc(s)}</button>`).join('')}</div>
+  <div id="exRows">${(exOf(a).length?exOf(a):[{}]).map(exRow).join('')}</div><button type="button" class="btn sm ghost" data-a="ex-add">+ Otra situación</button></div>
+  <div class="row" style="margin-top:14px"><button type="button" class="btn ghost" data-a="wiz-later">Terminar luego</button><span style="flex:1"></span>${WIZ.i?'<button type="button" class="btn" data-a="wiz-prev">‹ Anterior</button>':''}<button class="btn pri">${last?'Finalizar':'Siguiente ›'}</button></div>`,
+  fd=>{wizSave(fd);if(last){toast('Reglas revisadas. Puedes ajustarlas cuando quieras.');return}WIZ.i++;setTimeout(wizStep,0)},null,true)}
+function wizSave(fd,keep){const d=D(WIZ.id),a=wizActs(d)[WIZ.i];if(!a)return;const si=fd.getAll('ex_si'),ha=fd.getAll('ex_hacer'),cr=fd.getAll('crit');
+  const ex=si.map((s,j)=>({si:String(s).trim(),hacer:String(ha[j]||'').trim()})).filter(x=>x.si||x.hacer);
+  put('diagramas',{...d,actividades:(d.actividades||[]).map(x=>{if(x.id!==a.id)return x;const n={...x,rev:keep?!!x.rev:true,excepciones:ex};
+    if(x.forma==='Decisión'){n.ramas=ramasOf(x).map((r,j)=>({...r,criterio:String(cr[j]||'').trim()}));n.autoridad=String(fd.get('autoridad')||'').trim()}else n.tiempo=String(fd.get('tiempo')||'').trim();return n})})}
+const REGASK=new Set();
+function regPrompt(id){const d=D(id);if(!d||!canWrite||REGASK.has(id))return;const e=regEstado(d);if(!e.n||e.ok===e.n)return;REGASK.add(id);
+  openDlg(`<h3>¿Revisamos qué puede pasar en cada paso?</h3><p>Te muestro los pasos uno a uno para anotar, si aplica, <b>qué hacer si algo sale distinto</b> (por ejemplo, si el transportista no está disponible), cuánto debería tardar y el criterio de cada decisión.</p><p class="mut">Toma 2–3 minutos. Lo que no aplique, lo dejas vacío y sigues. También puedes hacerlo luego con el botón “Revisar reglas”.</p>
+  <div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="dlg-close">Ahora no</button><button class="btn pri">Revisar ahora</button></div>`,()=>{setTimeout(()=>wizOpen(id),0)})}
 function refTxt(d,p){const L=lines(p.referencias),seen=new Set(L.map(norm));(d.actividades||[]).forEach(a=>{const dc=a.docId&&S.items[a.docId];if(dc&&dc.tipo==='doc'){const s=docLbl(dc);if(!seen.has(norm(s))){seen.add(norm(s));L.push(s)}}});return L.join('\n')}
 function happyPath(d){
   const acts=orderActs(d);if(!acts.length)return[];const idx=Object.fromEntries(acts.map((a,i)=>[a.id,i]));
@@ -1004,7 +1046,7 @@ function procDoc(d,p,W,X,ver,vers){
   X=X||{ind:[],rie:[]};const acts=orderActs(d),nm=Object.fromEntries(acts.filter(a=>!isMark(a)).map((a,i)=>[a.id,i+1])),inP=new Set(W.flatMap(m=>m.acts));
   const resp=respDe(acts);
   const fuera=acts.filter(a=>!inP.has(a.id)&&!isMark(a));
-  const fila=a=>{const sb=subsOf(d,a);return `<tr><td>${nm[a.id]}</td><td><b>${esc(a.nombre)}</b>${a.forma!=='Decisión'&&(a.sig||[]).length>1?'<br><small>Pasa a: '+a.sig.map(x=>{const t=actOf(d,x);return t?(nm[t.id]?nm[t.id]+'. ':'')+esc(t.nombre):''}).filter(Boolean).join(' y ')+'</small>':''}${a.forma==='Decisión'?'<br><small>'+ramasOf(a).map(r=>{const t=actOf(d,r.dest);return esc(r.etiqueta)+' → '+(t?(nm[t.id]?nm[t.id]+'. ':'')+esc(t.nombre):'—')}).join('; ')+'</small>':''}${sb.length?`<br><small>Flujos de detalle: ${sb.map(s=>esc(s.nombre)).join(', ')}</small>`:''}</td><td>${esc(a.responsable||'')}</td><td>${esc(a.descripcion||'')}${reglasDe(a).map(([l,x])=>`<div class="rg"><b>${esc(l)}:</b> ${esc(x)}</div>`).join('')}</td></tr>`};
+  const fila=a=>{const sb=subsOf(d,a);return `<tr><td>${nm[a.id]}</td><td><b>${esc(a.nombre)}</b>${a.forma!=='Decisión'&&(a.sig||[]).length>1?'<br><small>Pasa a: '+a.sig.map(x=>{const t=actOf(d,x);return t?(nm[t.id]?nm[t.id]+'. ':'')+esc(t.nombre):''}).filter(Boolean).join(' y ')+'</small>':''}${a.forma==='Decisión'?'<br><small>'+ramasOf(a).map(r=>{const t=actOf(d,r.dest);return esc(r.etiqueta)+' → '+(t?(nm[t.id]?nm[t.id]+'. ':'')+esc(t.nombre):'—')}).join('; ')+'</small>':''}${sb.length?`<br><small>Flujos de detalle: ${sb.map(s=>esc(s.nombre)).join(', ')}</small>`:''}</td><td>${esc(a.responsable||'')}</td><td>${esc(a.descripcion||'')}${reglasDe(a,true).map(([l,x])=>`<div class="rg"><b>${esc(l)}:</b> ${esc(x)}</div>`).join('')}</td></tr>`};
   const img='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(layoutFlow(d).svg);
   const titulo=d.raiz?'Flujo general de '+(d.nombre||'la empresa'):d.nombre;let s=6;
   return `<table class="dh"><tr><td rowspan="2" class="dt"><small style="color:#6b7280;font-size:11px">PROCEDIMIENTO</small><br>${esc(titulo)}</td><td>Código<br><b>${esc(p.codigo||'—')}</b></td><td>Versión<br><b>${esc(ver)}</b></td></tr><tr><td>Elaborado por<br><b>${esc(p.elaboro||'—')}</b></td><td>Responsable<br><b>${esc(d.dueno||'—')}</b></td></tr></table>
@@ -1016,6 +1058,7 @@ function procDoc(d,p,W,X,ver,vers){
   <h3>6. Caracterización (SIPOC)</h3><table class="sipd"><thead><tr><th>Proveedores</th><th>Entradas</th><th>Req. de entrada</th><th>Proceso macro</th><th>Salidas</th><th>Req. de salida</th><th>Clientes</th></tr></thead><tbody>${W.map((m,i)=>{const q=m.sipoc||{},c=t=>lines(t).map(esc).join('<br>')||'—';return `<tr><td>${c(q.p)}</td><td>${c(q.e)}</td><td>${c(q.re)}</td><td><b>${i+1}. ${esc(m.nombre)}</b></td><td>${c(q.s)}</td><td>${c(q.rs)}</td><td>${c(q.c)}</td></tr>`}).join('')}</tbody></table>
   <h3>7. Descripción de actividades</h3>${W.map((m,i)=>`<h4>7.${i+1} ${esc(m.nombre)}${m.responsable?` · <span style="font-weight:400">${esc(m.responsable)}</span>`:''}</h4><table><thead><tr><th>#</th><th>Actividad</th><th>Responsable</th><th>Descripción</th></tr></thead><tbody>${m.acts.map(id=>actOf(d,id)).filter(Boolean).map(fila).join('')}</tbody></table>`).join('')}
   ${fuera.length?`<h4>7.${W.length+1} Excepciones y variantes</h4><table><thead><tr><th>#</th><th>Actividad</th><th>Responsable</th><th>Descripción</th></tr></thead><tbody>${fuera.map(fila).join('')}</tbody></table>`:''}
+  ${(()=>{const R=wifRows(d);return R.length?`<h3>${++s+1}. Qué hacer si… (situaciones previstas)</h3><table><thead><tr><th>#</th><th>Actividad</th><th>Si…</th><th>Entonces…</th></tr></thead><tbody>${R.map(r=>`<tr><td>${r.n}</td><td>${esc(r.act)}</td><td>${esc(r.si)}</td><td>${esc(r.hacer)}</td></tr>`).join('')}</tbody></table>`:''})()}
   ${X.ind.length?`<h3>${++s+1}. Indicadores</h3><table><thead><tr><th>Indicador</th><th>Cómo se calcula</th><th>Meta</th><th>Frecuencia</th></tr></thead><tbody>${X.ind.map(r=>`<tr><td>${esc(r.n||'')}</td><td>${esc(r.f||'')}</td><td>${esc(r.m||'')}</td><td>${esc(r.q||'')}</td></tr>`).join('')}</tbody></table>`:''}
   ${X.rie.length?`<h3>${++s+1}. Riesgos y controles</h3><table><thead><tr><th>Riesgo</th><th>Consecuencia</th><th>Control</th></tr></thead><tbody>${X.rie.map(r=>`<tr><td>${esc(r.r||'')}</td><td>${esc(r.c||'')}</td><td>${esc(r.k||'')}</td></tr>`).join('')}</tbody></table>`:''}
   <h3>${++s+1}. Diagrama de flujo</h3><img class="dimg" src="${img}" alt="Diagrama de flujo">
@@ -1188,10 +1231,11 @@ async function procPdf(d,p,W,X,ver,vers){
   P.h1('3. Responsabilidades');P.bullets(resp.map(r=>[{t:r.n+'. ',st:'b'},...r.partes.flatMap(([l,x],j)=>[{t:(j?' ':'')+l,st:'b'},{t:x}])]));
   P.h1('4. Definiciones');lst(p.definiciones);P.h1('5. Documentos y registros');lst(refTxt(d,p));
   P.h1('6. Caracterización (SIPOC)');P.table(['Proveedores','Entradas','Req. de entrada','Proceso macro','Salidas','Req. de salida','Clientes'],W.map((m,i)=>{const q=m.sipoc||{},c=t=>[{t:lines(t).join('\n')||'—',sz:8}];return[c(q.p),c(q.e),c(q.re),[{t:(i+1)+'. '+m.nombre,st:'b',sz:8.5},{t:m.responsable||'',sz:7.5,c:'#6b7280'}],c(q.s),c(q.rs),c(q.c)]}),[13,14,15,16,14,15,13],{fill:[null,null,null,'#f1f7f5']});
-  const fila=a=>{const sb=subsOf(d,a),cel=[{t:a.nombre,st:'b'}];if(a.forma!=='Decisión'&&(a.sig||[]).length>1)cel.push({t:'Pasa a: '+a.sig.map(x=>{const t=actOf(d,x);return t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:''}).filter(Boolean).join(' y '),sz:8,c:'#6b7280'});if(a.forma==='Decisión')cel.push({t:ramasOf(a).map(r=>{const t=actOf(d,r.dest);return r.etiqueta+' → '+(t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:'—')}).join('; '),sz:8,c:'#6b7280'});if(sb.length)cel.push({t:'Flujos de detalle: '+sb.map(s=>s.nombre).join(', '),sz:8,c:'#0b5d4b'});reglasDe(a).forEach(([l,x])=>cel.push({t:l+': '+x,sz:8,c:'#374151'}));return[String(nm[a.id]),cel,a.responsable||'',a.descripcion||'']};
+  const fila=a=>{const sb=subsOf(d,a),cel=[{t:a.nombre,st:'b'}];if(a.forma!=='Decisión'&&(a.sig||[]).length>1)cel.push({t:'Pasa a: '+a.sig.map(x=>{const t=actOf(d,x);return t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:''}).filter(Boolean).join(' y '),sz:8,c:'#6b7280'});if(a.forma==='Decisión')cel.push({t:ramasOf(a).map(r=>{const t=actOf(d,r.dest);return r.etiqueta+' → '+(t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:'—')}).join('; '),sz:8,c:'#6b7280'});if(sb.length)cel.push({t:'Flujos de detalle: '+sb.map(s=>s.nombre).join(', '),sz:8,c:'#0b5d4b'});reglasDe(a,true).forEach(([l,x])=>cel.push({t:l+': '+x,sz:8,c:'#374151'}));return[String(nm[a.id]),cel,a.responsable||'',a.descripcion||'']};
   P.h1('7. Descripción de actividades');W.forEach((m,i)=>{P.h2(`7.${i+1} ${m.nombre}${m.responsable?'  ·  '+m.responsable:''}`);P.table(['#','Actividad','Responsable','Descripción'],m.acts.map(id=>actOf(d,id)).filter(Boolean).map(fila),[5,33,20,42])});
   if(fuera.length){P.h2(`7.${W.length+1} Excepciones y variantes`);P.table(['#','Actividad','Responsable','Descripción'],fuera.map(fila),[5,33,20,42])}
   let s=7;
+  {const R=wifRows(d);if(R.length){P.h1(`${++s}. Qué hacer si… (situaciones previstas)`);P.table(['#','Actividad','Si…','Entonces…'],R.map(r=>[String(r.n),[{t:r.act,st:'b'}],r.si,r.hacer]),[6,28,30,36])}}
   if(X.ind.length){P.h1(`${++s}. Indicadores`);P.table(['Indicador','Cómo se calcula','Meta','Frecuencia'],X.ind.map(r=>[[{t:r.n||'',st:'b'}],r.f||'',r.m||'',r.q||'']),[28,40,16,16])}
   if(X.rie.length){P.h1(`${++s}. Riesgos y controles`);P.table(['Riesgo','Consecuencia','Control'],X.rie.map(r=>[[{t:r.r||'',st:'b'}],r.c||'',r.k||'']),[33,33,34])}
   P.h1(`${++s}. Control de cambios`);P.table(['Versión','Fecha','Descripción del cambio','Aprobó'],vers.length?vers.map(x=>[String(x.version),fmtD(x.fecha),x.cambio||'',x.aprobo||'']):[['—','','Sin versiones aprobadas','']],[12,18,45,25]);
@@ -1210,7 +1254,7 @@ async function procDocx(d,p,W,X,ver,vers){
   const lst=t=>{const l=lines(t);return l.length?l.map(x=>P('• '+x,{list:1,after:40})).join(''):P('Pendiente.',{i:1,c:'B42318'})};
   const acts=orderActs(d),nm=Object.fromEntries(acts.filter(a=>!isMark(a)).map((a,i)=>[a.id,i+1])),inP=new Set(W.flatMap(m=>m.acts)),fuera=acts.filter(a=>!inP.has(a.id)&&!isMark(a));
   const resp=respDe(acts);
-  const fila=a=>{const sb=subsOf(d,a),extra=[];if(a.forma!=='Decisión'&&(a.sig||[]).length>1)extra.push('Pasa a: '+a.sig.map(x=>{const t=actOf(d,x);return t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:''}).filter(Boolean).join(' y '));if(a.forma==='Decisión')extra.push(ramasOf(a).map(r=>{const t=actOf(d,r.dest);return r.etiqueta+' → '+(t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:'—')}).join('; '));if(sb.length)extra.push('Flujos de detalle: '+sb.map(s=>s.nombre).join(', '));reglasDe(a).forEach(([l,x])=>extra.push(l+': '+x));
+  const fila=a=>{const sb=subsOf(d,a),extra=[];if(a.forma!=='Decisión'&&(a.sig||[]).length>1)extra.push('Pasa a: '+a.sig.map(x=>{const t=actOf(d,x);return t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:''}).filter(Boolean).join(' y '));if(a.forma==='Decisión')extra.push(ramasOf(a).map(r=>{const t=actOf(d,r.dest);return r.etiqueta+' → '+(t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:'—')}).join('; '));if(sb.length)extra.push('Flujos de detalle: '+sb.map(s=>s.nombre).join(', '));reglasDe(a,true).forEach(([l,x])=>extra.push(l+': '+x));
     return[String(nm[a.id]),[P(a.nombre,{b:1,after:0,sz:20}),...extra.map(x=>P(x,{after:0,sz:18,c:'6B7280'}))],a.responsable||'',a.descripcion||'']};
   const titulo=d.raiz?'Flujo general de '+(d.nombre||'la empresa'):d.nombre;let s=6;
   let b=tbl(null,[[[P('PROCEDIMIENTO',{sz:16,c:'6B7280',after:0}),P(titulo,{b:1,sz:30,c:'0B5D4B',after:0})],[P('Código',{sz:16,c:'6B7280',after:0}),P(p.codigo||'—',{b:1,after:0})],[P('Versión',{sz:16,c:'6B7280',after:0}),P(ver,{b:1,after:0})]],
@@ -1220,6 +1264,7 @@ async function procDocx(d,p,W,X,ver,vers){
   b+=H1('6. Caracterización (SIPOC)')+tbl(['Proveedores','Entradas','Req. de entrada','Proceso macro','Salidas','Req. de salida','Clientes'],W.map((m,i)=>{const q=m.sipoc||{},c=t=>lines(t).map(x=>P(x,{after:0,sz:17}));return[c(q.p),c(q.e),c(q.re),[P((i+1)+'. '+m.nombre,{b:1,after:0,sz:17})],c(q.s),c(q.rs),c(q.c)]}),[1250,1350,1400,1500,1350,1400,1250]);
   b+=H1('7. Descripción de actividades');W.forEach((m,i)=>{b+=H2(`7.${i+1} ${m.nombre}${m.responsable?' · '+m.responsable:''}`)+tbl(['#','Actividad','Responsable','Descripción'],m.acts.map(id=>actOf(d,id)).filter(Boolean).map(fila),[500,3200,1900,3800])});
   if(fuera.length)b+=H2(`7.${W.length+1} Excepciones y variantes`)+tbl(['#','Actividad','Responsable','Descripción'],fuera.map(fila),[500,3200,1900,3800]);
+  {const R=wifRows(d);if(R.length)b+=H1(`${++s+1}. Qué hacer si… (situaciones previstas)`)+tbl(['#','Actividad','Si…','Entonces…'],R.map(r=>[String(r.n),r.act,r.si,r.hacer]),[600,2600,2900,3300])}
   if(X.ind.length)b+=H1(`${++s+1}. Indicadores`)+tbl(['Indicador','Cómo se calcula','Meta','Frecuencia'],X.ind.map(r=>[r.n||'',r.f||'',r.m||'',r.q||'']),[2600,3600,1600,1600]);
   if(X.rie.length)b+=H1(`${++s+1}. Riesgos y controles`)+tbl(['Riesgo','Consecuencia','Control'],X.rie.map(r=>[r.r||'',r.c||'',r.k||'']),[3100,3100,3200]);
   const png=await svgPng(layoutFlow(d).svg,1800),cx=6120000,cy=Math.round(cx*png.r);
@@ -1517,7 +1562,8 @@ function buscar(q){const terms=fold(q).trim().split(/\s+/).filter(t=>t.length>1)
     if(d.raiz){if(hit(d.objetivo))add({t:'Objetivo de la empresa',n:d.nombre||'Empresa',w:'Mapa de procesos',ex:recorte(d.objetivo,terms),go:['raiz','mapa'],sc:1})}
     else if(hit(d.nombre,d.dueno,d.objetivo)){const area=isArea(d),c=CATS.find(x=>x[0]===d.categoria);
       add({t:area?'Proceso':'Flujo',n:d.nombre,w:area?(c?c[2]:'Mapa de procesos'):'En: '+donde(par(d)),ex:hit(d.nombre)?(d.dueno?'Responsable: '+d.dueno:''):(hit(d.dueno)&&!hit(d.objetivo)?'Responsable: '+d.dueno:'Objetivo: '+recorte(d.objetivo,terms)),go:[d.id,area?'area':'flujo'],sc:hit(d.nombre)?6:3})}
-    (d.actividades||[]).forEach(a=>{if(hit(a.nombre,a.responsable,a.descripcion))add({t:a.forma==='Decisión'?'Decisión':'Actividad',n:a.nombre,w:'Flujo: '+donde(d.id),ex:hit(a.nombre)?(a.responsable||''):(hit(a.responsable)&&!hit(a.descripcion)?'Responsable: '+a.responsable:recorte(a.descripcion,terms)),go:[d.id,'flujo',a.id],sc:hit(a.nombre)?5:2})});
+    (d.actividades||[]).forEach(a=>{if(hit(a.nombre,a.responsable,a.descripcion))add({t:a.forma==='Decisión'?'Decisión':'Actividad',n:a.nombre,w:'Flujo: '+donde(d.id),ex:hit(a.nombre)?(a.responsable||''):(hit(a.responsable)&&!hit(a.descripcion)?'Responsable: '+a.responsable:recorte(a.descripcion,terms)),go:[d.id,'flujo',a.id],sc:hit(a.nombre)?5:2});
+      exOf(a).forEach(x=>{if(hit(x.si,x.hacer))add({t:'Qué pasa si',n:'Si '+x.si,w:'Flujo: '+donde(d.id)+' › '+a.nombre,ex:'→ '+x.hacer,go:[d.id,'flujo',a.id],sc:3})})});
     (d.macro||[]).forEach(m=>{const s=m.sipoc||{};if(hit(s.p,s.e,s.re,s.s,s.rs,s.c)&&!hit(m.nombre))add({t:'Caracterización (SIPOC)',n:m.nombre,w:'Flujo: '+donde(d.id),ex:recorte([s.p,s.e,s.re,s.s,s.rs,s.c].filter(Boolean).join(' · '),terms),go:[d.id,'car'],sc:1})});
     const X=d.carx||{};(X.ind||[]).forEach(r=>{if(hit(r.n,r.f,r.m))add({t:'Indicador',n:r.n||'Indicador',w:'Flujo: '+donde(d.id),ex:[r.m&&'Meta: '+r.m,r.q].filter(Boolean).join(' · '),go:[d.id,'car'],sc:2})});
     (X.rie||[]).forEach(r=>{if(hit(r.r,r.c,r.k))add({t:'Riesgo',n:r.r||'Riesgo',w:'Flujo: '+donde(d.id),ex:r.k?'Control: '+r.k:'',go:[d.id,'car'],sc:2})});
@@ -1635,9 +1681,13 @@ document.addEventListener('click',async e=>{
   case 'dic-start':if(listening){stopDictado();flushDictado(false)}else startDictado();break;
   case 'dic-apply':flushDictado(true);break;
   case 'dlg-close':closeDlg(true);break;
+  case 'wif-add':{const x=actOf(d,S.sel);if(x)wifDlg(x);break}
   case 'ex-add':{const c=$('#exRows');if(c){c.insertAdjacentHTML('beforeend',exRow({}));c.lastElementChild.querySelector('input').focus()}break}
   case 'ex-del':{const r=b.closest('.exr'),c=$('#exRows');if(r&&c){if(c.children.length>1)r.remove();else r.querySelectorAll('input').forEach(x=>x.value='')}break}
-  case 'reg-next':{S.sel=b.dataset.id;const x=actOf(d,S.sel);overlay();drawer();if(x&&canWrite)actDlg(x);break}
+  case 'wiz':wizOpen(d.id,regEstado(d).falta?null:0);break;
+  case 'wiz-later':closeDlg(false);break;
+  case 'wiz-prev':{wizSave(new FormData($('#dlgForm')),true);WIZ.i=Math.max(0,WIZ.i-1);wizStep();break}
+  case 'wiz-sug':{const c=$('#exRows');if(!c)break;let r=[...c.querySelectorAll('.exr')].find(x=>!x.querySelector('[name=ex_si]').value.trim());if(!r){c.insertAdjacentHTML('beforeend',exRow({}));r=c.lastElementChild}r.querySelector('[name=ex_si]').value=b.dataset.t;b.remove();r.querySelector('[name=ex_hacer]').focus();break}
   case 'wz-propose':S.wz=proponer(d,+($('#wzK')||{}).value||5);marcar();content();break;
   case 'mv-act':{const i=+b.dataset.m,dir=+b.dataset.d,W=S.wz;if(W[i].acts.length<2){toast('Cada proceso macro debe tener al menos una actividad.');break}if(dir<0)W[i-1].acts.push(W[i].acts.shift());else W[i+1].acts.unshift(W[i].acts.pop());marcar();content();break}
   case 'wz-sug':{const W=S.wz;W.forEach((m,i)=>{m.sipoc=m.sipoc||{p:'',e:'',re:'',s:'',rs:'',c:''};if(i>0&&!m.sipoc.e.trim()&&(W[i-1].sipoc||{}).s)m.sipoc.e=W[i-1].sipoc.s;if(i>0&&!m.sipoc.p.trim()&&W[i-1].responsable)m.sipoc.p=W[i-1].responsable;if(i<W.length-1&&!m.sipoc.c.trim()&&W[i+1].responsable)m.sipoc.c=W[i+1].responsable});marcar();content();toast('Conexiones sugeridas. Revisa y completa.');break}
