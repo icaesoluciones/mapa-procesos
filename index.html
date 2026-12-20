@@ -315,6 +315,9 @@ body{font-size:14px;letter-spacing:-.003em}
 #toast{border-radius:6px}
 dialog{border-radius:10px}
 
+.regchip{margin-left:8px;border:1px solid #f0c98a;background:#fff8ec;color:#92400e;border-radius:999px;padding:3px 10px;font-size:12.5px;cursor:pointer}.regchip.ok{border-color:#a7d7c5;background:#eef8f3;color:#0b5d4b;cursor:default}
+.rgf{border:1px solid var(--line2);border-radius:8px;padding:6px 12px 10px;margin:12px 0 0}.rgf legend{font-weight:700;font-size:13.5px;padding:0 6px}.exl .lbl{display:block;font-size:13px;font-weight:600;margin:6px 0 4px}.exr{display:grid;grid-template-columns:1fr 1fr 32px;gap:6px;margin-bottom:6px}.exr input{margin:0;width:100%;font:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;min-height:38px}.exr .ic{align-self:center}
+.rgl dl{margin:4px 0 0}.rgl dt{font-size:12px;color:var(--mut);margin-top:6px}.rgl dd{margin:0;font-size:13.5px}.rg{font-size:12px;color:#374151;margin-top:3px}
 .dchks{max-height:240px;overflow:auto;border:1px solid var(--line2);border-radius:6px;padding:4px 0;margin:-4px 0 4px;background:#fff}.dchk{display:flex!important;align-items:center;gap:8px;margin:0!important;padding:4px 8px;font-size:13.5px;cursor:pointer}.dchk:hover{background:var(--pri2)}.dchk input{width:17px!important;height:17px;min-height:0!important;margin:0!important;padding:0!important;flex:none;accent-color:var(--pri)}.dchk{color:var(--ink)!important;font-weight:400!important;line-height:1.35}.dgrp{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding:8px 8px 2px}
 .dh{margin:18px 0 8px;font-size:15px}.dhint{font-size:12.5px;margin:-2px 0 6px;line-height:1.45}.rpdoc{table-layout:fixed}.rpdoc th:nth-child(1){width:36%}.rpdoc th:nth-child(2){width:30%}.rpdoc th:nth-child(3){width:14%}.rpdoc th:nth-child(4){width:20%}.dpc{display:inline-block;margin:0 8px 2px 0;font-size:13px}.dact{white-space:nowrap;text-align:right}.dact .btn{margin-left:4px}.dfor{margin:0 0 10px;padding:8px 12px;background:var(--pri2);border-radius:6px;font-size:13.5px}.seg .cnt{font-size:11.5px;background:var(--line);border-radius:9px;padding:0 6px;margin-left:4px}
 .seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;background:#fff}.seg button{border:0;background:none;padding:6px 14px;font:inherit;font-size:13.5px;color:var(--mut);cursor:pointer;min-height:34px}.seg button+button{border-left:1px solid var(--line2)}.seg button.on{background:var(--pri2);color:var(--pri);font-weight:600}
@@ -701,7 +704,7 @@ function flujoShell(d){
   `<div class="empty"><h3>Este flujo aún no tiene actividades</h3><p>Ejemplo: “Recibir solicitud — Comercial”, “Revisar planos — Ingeniería”, “¿Planos completos? — decisión”.</p>${canWrite?'<div class="row" style="justify-content:center"><button class="btn pri" data-a="acts">Escribir actividades</button><button class="btn" data-a="acts" data-dictar="1">'+ic('mic')+'Dictar por voz</button></div>':''}</div>`}</div>
   ${footNav(d)}`}
 function flujoBar(d){const b=$('#fbar');if(!b)return;const n=(d.actividades||[]).length;
-  b.innerHTML=`${canWrite?`<button class="btn pri sm" data-a="acts">${ic('edit')}${n?'Editar actividades':'Escribir actividades'}</button>`:`<button class="btn sm" data-a="acts">Lista de actividades</button>`}
+  b.innerHTML=`${canWrite?`<button class="btn pri sm" data-a="acts">${ic('edit')}${n?'Editar actividades':'Escribir actividades'}</button>`:`<button class="btn sm" data-a="acts">Lista de actividades</button>`}${n?regChip(d):''}
   <span class="sp"></span>${n?`<button class="ic" data-a="zoom" data-d="-1" aria-label="Alejar">−</button><button class="ic" data-a="zoom" data-d="0" aria-label="Ajustar" style="width:auto;padding:0 10px;font-size:13px">Ajustar</button><button class="ic" data-a="zoom" data-d="1" aria-label="Acercar">+</button>`:''}
   ${canWrite&&!d.raiz?`<details class="menu"><summary class="btn sm" aria-label="Más opciones">Más ▾</summary><div class="mlist"><button data-a="node-edit">Datos del flujo</button><button class="dang" data-a="node-del">Eliminar…</button></div></details>`:canWrite?`<details class="menu"><summary class="btn sm" aria-label="Más opciones">Más ▾</summary><div class="mlist"><button data-a="node-edit">Datos del flujo general</button><button class="dang" data-a="node-del">Eliminar contenido…</button></div></details>`:''}`}
 let lastKey='',tok=0,lastClk={};
@@ -736,6 +739,7 @@ function drawer(){
     h=`<button class="xclose" data-a="close-dr" aria-label="Cerrar">×</button><p class="eye">${esc(a.forma&&a.forma!=='Actividad'?a.forma:'Actividad')}</p><h3>${esc(a.nombre)}</h3>
     <dl><dt>Responsable</dt><dd>${esc(a.responsable||'—')}</dd>${a.forma!=='Decisión'&&(a.sig||[]).length>1?`<dt>Pasa a</dt><dd>${a.sig.map(x=>{const t=actOf(d,x);return t?esc(t.nombre):''}).filter(Boolean).join('<br>')}</dd>`:''}${a.forma==='Decisión'?`<dt>Opciones</dt><dd>${ramasOf(a).map(r=>{const t=actOf(d,r.dest);return esc(r.etiqueta)+' → '+(t?esc(t.nombre):'<i>sin destino</i>')}).join('<br>')}</dd>`:''}</dl>
     ${a.descripcion?`<div class="desc">${esc(a.descripcion)}</div>`:'<p class="mut">Sin descripción.</p>'}
+    ${(()=>{const R=reglasDe(a);return R.length?`<div class="dsec rgl"><h4>Reglas</h4><dl>${R.map(([l,x])=>`<dt>${esc(l)}</dt><dd>${l==='Documento'?`<button class="lnk" data-a="doc-open" data-id="${esc(a.docId)}">${esc(x)}</button>`:esc(x)}</dd>`).join('')}</dl></div>`:canWrite?`<p class="hint">${a.forma==='Decisión'?'Agrega el criterio de cada opción y quién decide':'Agrega sistema, tiempo estándar, documento y excepciones'} en <b>Editar actividad</b>.</p>`:''})()}
     ${canWrite?`<div class="row"><button class="btn sm" data-a="act-edit">Editar actividad</button><button class="btn sm" data-a="act-mv" data-d="-1"${ord.indexOf(a)===0?' disabled':''} aria-label="Mover antes">‹ Antes</button><button class="btn sm" data-a="act-mv" data-d="1"${ord.indexOf(a)===ord.length-1?' disabled':''} aria-label="Mover después">Después ›</button></div>`:''}
     <div class="dsec"><h4>Flujos de detalle de esta actividad${subs.length?` (${subs.length})`:''}</h4>
     ${subs.length?subs.map(flowCard).join(''):`<p class="hint">${canWrite?'Baja al siguiente nivel: uno o varios flujos que detallan cómo se hace esta actividad.':'Sin flujos de detalle.'}</p>`}
@@ -816,7 +820,7 @@ function actsDlg(dictar){
     const old=Object.fromEntries((d.actividades||[]).map(a=>[a.id,a]));
     const acts=rows.map((r,k)=>{const dec=r.forma==='Decisión';return{...(old[r.id]||{}),id:r.id,orden:k+1,nombre:r.nombre,responsable:r.responsable,forma:r.forma,descripcion:r.descripcion,
       sig:dec||r.forma==='Fin'?[]:(()=>{const nx=rows[k+1]?rows[k+1].id:'',v=r.sigIds.length>1?r.sigIds.map(x=>x||nx):r.sigIds;return[...new Set(v.filter(x=>x&&okIds.has(x)&&x!==r.id))]})(),
-      ramas:dec?r.ramasTxt.map((x,j)=>({etiqueta:x.etiqueta||('Opción '+(j+1)),dest:okIds.has(x.dest)&&x.dest!==r.id?x.dest:''})):[]}});
+      ramas:dec?r.ramasTxt.map((x,j)=>{const et=x.etiqueta||('Opción '+(j+1)),O=old[r.id]&&Array.isArray(old[r.id].ramas)?old[r.id].ramas:[],o=O.find(z=>norm(z.etiqueta)===norm(et))||O[j]||{};return{etiqueta:et,dest:okIds.has(x.dest)&&x.dest!==r.id?x.dest:'',...(o.criterio?{criterio:o.criterio}:{})}}):[]}});
     const inc=acts.filter(a=>a.forma==='Decisión'&&(a.ramas.length<2||a.ramas.some(x=>!x.dest)));
     gone.forEach(a=>opsOf(d.id).filter(i=>i.actividadId===a.id).forEach(it=>put('items',{...it,actividadId:null})));
     ck='';put('diagramas',{...D(d.id),actividades:acts,revisado:true});toast(inc.length?'Guardado. Revisa la decisión “'+inc[0].nombre+'”: necesita al menos 2 opciones con destino.':'Actividades guardadas.')},null,true);
@@ -826,9 +830,17 @@ function actDlg(a){const d=D(S.cur);
   <div class="two"><label>Responsable<input name="responsable" list="dlResp1" value="${esc(a.responsable||'')}"></label><label>Tipo${sel('forma',FORMAS,FORMAS.includes(a.forma)?a.forma:'Actividad')}</label></div>
   <datalist id="dlResp1">${responsables().map(r=>`<option value="${esc(r)}">`).join('')}</datalist>
   <label>Descripción breve<textarea name="descripcion" rows="4">${esc(a.descripcion||'')}</textarea></label>
-  ${a.forma==='Decisión'?'<p class="hint">Las opciones de la decisión se editan en “Editar actividades”.</p>':''}
+  <fieldset class="rgf"><legend>Reglas <span class="mut">(opcional)</span></legend>
+  ${a.forma==='Decisión'?ramasOf(a).map((r,j)=>{const t=actOf(d,r.dest);return `<label>Criterio para «${esc(r.etiqueta)}»${t?` <span class="mut">→ ${esc(t.nombre)}</span>`:''}<input name="crit" data-j="${j}" value="${esc(r.criterio||'')}" placeholder="${j?'Ej.: margen menor a 18 %':'Ej.: margen ≥ 18 % y anticipo ≥ 30 %'}"></label>`}).join('')+`<label>Quién decide y hasta qué límite<input name="autoridad" value="${esc(a.autoridad||'')}" placeholder="Ej.: Gerencia hasta RD$1 MM; más de eso, Consejo"></label><p class="hint">Las opciones de la decisión se editan en “Editar actividades”.</p>`:''}
+  <div class="two"><label>Sistema / ERP<input name="sistema" value="${esc(a.sistema||'')}" placeholder="Ej.: SAP B1 › Compras › Orden de compra"></label><label>Tiempo estándar<input name="tiempo" value="${esc(a.tiempo||'')}" placeholder="Ej.: 2 días hábiles"></label></div>
+  <label>Documento o registro<select name="docId"><option value="">— Ninguno —</option>${DOCCL.map(([k,tt])=>{const L=docs().filter(x=>x.clase===k);return L.length?`<optgroup label="${tt}">${L.map(x=>`<option value="${esc(x.id)}"${x.id===a.docId?' selected':''}>${esc(x.titulo)}</option>`).join('')}</optgroup>`:''}).join('')}</select>${docs().length?'':'<span class="hint">Agrégalos en Repositorio › Políticas, procedimientos y formularios.</span>'}</label>
+  <div class="exl"><span class="lbl">Excepciones: qué hacer si…</span><div id="exRows">${(exOf(a).length?exOf(a):[{}]).map(exRow).join('')}</div><button type="button" class="btn sm ghost" data-a="ex-add">+ Agregar excepción</button></div></fieldset>
   <div class="row end" style="margin-top:12px"><button type="button" class="btn dang" data-a="act-del" style="margin-right:auto">${subsOf(d,a).length?'Eliminar actividad y sus flujos de detalle':'Eliminar actividad'}</button><button type="button" class="btn" data-a="dlg-close">Cancelar</button><button class="btn pri">Guardar</button></div>`,
-  fd=>{const cur=D(d.id);put('diagramas',{...cur,actividades:(cur.actividades||[]).map(x=>x.id===a.id?{...x,nombre:String(fd.get('nombre')).trim(),responsable:String(fd.get('responsable')||'').trim(),forma:fd.get('forma'),descripcion:String(fd.get('descripcion')||'').trim()}:x)})})}
+  fd=>{const cur=D(d.id),tx=k=>String(fd.get(k)||'').trim(),si=fd.getAll('ex_si'),ha=fd.getAll('ex_hacer'),cr=fd.getAll('crit');
+    const ex=si.map((s,j)=>({si:String(s).trim(),hacer:String(ha[j]||'').trim()})).filter(x=>x.si||x.hacer);
+    put('diagramas',{...cur,actividades:(cur.actividades||[]).map(x=>{if(x.id!==a.id)return x;const n={...x,nombre:tx('nombre'),responsable:tx('responsable'),forma:fd.get('forma'),descripcion:tx('descripcion'),sistema:tx('sistema'),tiempo:tx('tiempo'),docId:tx('docId'),excepciones:ex};
+      if(x.forma==='Decisión'){n.ramas=ramasOf(x).map((r,j)=>({...r,criterio:String(cr[j]||'').trim()}));n.autoridad=tx('autoridad')}return n})})},null,true)}
+const exRow=x=>`<div class="exr"><input name="ex_si" value="${esc(x.si||'')}" placeholder="Si pasa… (ej.: el cliente no responde en 5 días)" aria-label="Situación"><input name="ex_hacer" value="${esc(x.hacer||'')}" placeholder="Hacer… (ej.: escalar a Gerencia)" aria-label="Qué hacer"><button type="button" class="ic" data-a="ex-del" aria-label="Quitar">×</button></div>`;
 
 
 /* ================= dictado (palabras clave, sin IA) ================= */
@@ -902,6 +914,20 @@ function decTxt(s){s=String(s||'').replace(/[¿?]/g,'').trim();return s&&!(s[1]&
 function respDe(acts){const M={};acts.filter(a=>!isMark(a)).forEach(a=>{const r=(a.responsable||'').trim()||'Sin responsable',k=norm(r),g=M[k]=M[k]||{n:r,hace:[],decide:[],v:new Set()};
     const txt=a.forma==='Decisión'?decTxt(a.nombre):String(a.nombre||'').trim(),key=(a.forma==='Decisión'?'d|':'a|')+norm(txt);if(!txt||g.v.has(key))return;g.v.add(key);(a.forma==='Decisión'?g.decide:g.hace).push(txt)});
   return Object.values(M).map(g=>({n:g.n,partes:[g.hace.length&&['Realiza: ',g.hace.join('; ')+'.'],g.decide.length&&['Decide sobre: ',g.decide.join('; ')+'.']].filter(Boolean)}))}
+/* ===== reglas del proceso (opcionales): criterio y autoridad de las decisiones, sistema/ERP, tiempo estándar, documento y excepciones ===== */
+const exOf=a=>(a.excepciones||[]).filter(x=>x&&(String(x.si||'').trim()||String(x.hacer||'').trim()));
+const docLbl=x=>((DOCCL.find(c=>c[0]===x.clase)||[])[2]||'Documento')+': '+x.titulo;
+function reglasDe(a){const o=[];
+  if(a.forma==='Decisión'){ramasOf(a).forEach(r=>{if(String(r.criterio||'').trim())o.push(['Criterio «'+r.etiqueta+'»',r.criterio])});if(a.autoridad)o.push(['Quién decide',a.autoridad])}
+  if(a.sistema)o.push(['Sistema / ERP',a.sistema]);if(a.tiempo)o.push(['Tiempo estándar',a.tiempo]);
+  const dc=a.docId&&S.items[a.docId];if(dc&&dc.tipo==='doc')o.push(['Documento',docLbl(dc)]);
+  exOf(a).forEach(x=>o.push(['Excepción','Si '+String(x.si||'…').trim()+' → '+String(x.hacer||'…').trim()]));return o}
+function regEstado(d){const A=(d.actividades||[]).filter(a=>!isMark(a)),dec=A.filter(a=>a.forma==='Decisión'),ac=A.filter(a=>a.forma!=='Decisión');
+  const dOk=a=>ramasOf(a).some(r=>String(r.criterio||'').trim())&&String(a.autoridad||'').trim(),aOk=a=>String(a.tiempo||'').trim();
+  return{dec:dec.length,decOk:dec.filter(dOk).length,act:ac.length,actOk:ac.filter(aOk).length,falta:[...dec.filter(a=>!dOk(a)),...ac.filter(a=>!aOk(a))][0]}}
+function regChip(d){if(!canWrite)return'';const e=regEstado(d);if(!e.dec&&!e.act)return'';const ok=e.decOk===e.dec&&e.actOk===e.act;
+  return `<button class="regchip${ok?' ok':''}" ${e.falta&&canWrite?`data-a="reg-next" data-id="${esc(e.falta.id)}"`:''} title="${ok?'Todas las decisiones tienen criterio y quién decide; todas las actividades, tiempo estándar.':'Clic para completar la siguiente'}">Reglas: ${e.dec?`decisiones ${e.decOk}/${e.dec}`:''}${e.dec&&e.act?' · ':''}${e.act?`tiempos ${e.actOk}/${e.act}`:''}</button>`}
+function refTxt(d,p){const L=lines(p.referencias),seen=new Set(L.map(norm));(d.actividades||[]).forEach(a=>{const dc=a.docId&&S.items[a.docId];if(dc&&dc.tipo==='doc'){const s=docLbl(dc);if(!seen.has(norm(s))){seen.add(norm(s));L.push(s)}}});return L.join('\n')}
 function happyPath(d){
   const acts=orderActs(d);if(!acts.length)return[];const idx=Object.fromEntries(acts.map((a,i)=>[a.id,i]));
   let cur=acts.find(a=>a.forma==='Inicio')||acts[0];const seen=new Set(),path=[];
@@ -978,7 +1004,7 @@ function procDoc(d,p,W,X,ver,vers){
   X=X||{ind:[],rie:[]};const acts=orderActs(d),nm=Object.fromEntries(acts.filter(a=>!isMark(a)).map((a,i)=>[a.id,i+1])),inP=new Set(W.flatMap(m=>m.acts));
   const resp=respDe(acts);
   const fuera=acts.filter(a=>!inP.has(a.id)&&!isMark(a));
-  const fila=a=>{const sb=subsOf(d,a);return `<tr><td>${nm[a.id]}</td><td><b>${esc(a.nombre)}</b>${a.forma!=='Decisión'&&(a.sig||[]).length>1?'<br><small>Pasa a: '+a.sig.map(x=>{const t=actOf(d,x);return t?(nm[t.id]?nm[t.id]+'. ':'')+esc(t.nombre):''}).filter(Boolean).join(' y ')+'</small>':''}${a.forma==='Decisión'?'<br><small>'+ramasOf(a).map(r=>{const t=actOf(d,r.dest);return esc(r.etiqueta)+' → '+(t?(nm[t.id]?nm[t.id]+'. ':'')+esc(t.nombre):'—')}).join('; ')+'</small>':''}${sb.length?`<br><small>Flujos de detalle: ${sb.map(s=>esc(s.nombre)).join(', ')}</small>`:''}</td><td>${esc(a.responsable||'')}</td><td>${esc(a.descripcion||'')}</td></tr>`};
+  const fila=a=>{const sb=subsOf(d,a);return `<tr><td>${nm[a.id]}</td><td><b>${esc(a.nombre)}</b>${a.forma!=='Decisión'&&(a.sig||[]).length>1?'<br><small>Pasa a: '+a.sig.map(x=>{const t=actOf(d,x);return t?(nm[t.id]?nm[t.id]+'. ':'')+esc(t.nombre):''}).filter(Boolean).join(' y ')+'</small>':''}${a.forma==='Decisión'?'<br><small>'+ramasOf(a).map(r=>{const t=actOf(d,r.dest);return esc(r.etiqueta)+' → '+(t?(nm[t.id]?nm[t.id]+'. ':'')+esc(t.nombre):'—')}).join('; ')+'</small>':''}${sb.length?`<br><small>Flujos de detalle: ${sb.map(s=>esc(s.nombre)).join(', ')}</small>`:''}</td><td>${esc(a.responsable||'')}</td><td>${esc(a.descripcion||'')}${reglasDe(a).map(([l,x])=>`<div class="rg"><b>${esc(l)}:</b> ${esc(x)}</div>`).join('')}</td></tr>`};
   const img='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(layoutFlow(d).svg);
   const titulo=d.raiz?'Flujo general de '+(d.nombre||'la empresa'):d.nombre;let s=6;
   return `<table class="dh"><tr><td rowspan="2" class="dt"><small style="color:#6b7280;font-size:11px">PROCEDIMIENTO</small><br>${esc(titulo)}</td><td>Código<br><b>${esc(p.codigo||'—')}</b></td><td>Versión<br><b>${esc(ver)}</b></td></tr><tr><td>Elaborado por<br><b>${esc(p.elaboro||'—')}</b></td><td>Responsable<br><b>${esc(d.dueno||'—')}</b></td></tr></table>
@@ -986,7 +1012,7 @@ function procDoc(d,p,W,X,ver,vers){
   <h3>2. Alcance</h3>${p.alcance?`<p>${esc(p.alcance)}</p>`:'<p class="pend">Pendiente.</p>'}
   <h3>3. Responsabilidades</h3><ul>${resp.map(r=>`<li><b>${esc(r.n)}</b>${r.partes.map(([l,x])=>`<br><span class="mut">${l}</span>${esc(x)}`).join('')}</li>`).join('')}</ul>
   <h3>4. Definiciones</h3>${ulOf(p.definiciones)}
-  <h3>5. Documentos y registros</h3>${ulOf(p.referencias)}
+  <h3>5. Documentos y registros</h3>${ulOf(refTxt(d,p))}
   <h3>6. Caracterización (SIPOC)</h3><table class="sipd"><thead><tr><th>Proveedores</th><th>Entradas</th><th>Req. de entrada</th><th>Proceso macro</th><th>Salidas</th><th>Req. de salida</th><th>Clientes</th></tr></thead><tbody>${W.map((m,i)=>{const q=m.sipoc||{},c=t=>lines(t).map(esc).join('<br>')||'—';return `<tr><td>${c(q.p)}</td><td>${c(q.e)}</td><td>${c(q.re)}</td><td><b>${i+1}. ${esc(m.nombre)}</b></td><td>${c(q.s)}</td><td>${c(q.rs)}</td><td>${c(q.c)}</td></tr>`}).join('')}</tbody></table>
   <h3>7. Descripción de actividades</h3>${W.map((m,i)=>`<h4>7.${i+1} ${esc(m.nombre)}${m.responsable?` · <span style="font-weight:400">${esc(m.responsable)}</span>`:''}</h4><table><thead><tr><th>#</th><th>Actividad</th><th>Responsable</th><th>Descripción</th></tr></thead><tbody>${m.acts.map(id=>actOf(d,id)).filter(Boolean).map(fila).join('')}</tbody></table>`).join('')}
   ${fuera.length?`<h4>7.${W.length+1} Excepciones y variantes</h4><table><thead><tr><th>#</th><th>Actividad</th><th>Responsable</th><th>Descripción</th></tr></thead><tbody>${fuera.map(fila).join('')}</tbody></table>`:''}
@@ -1160,9 +1186,9 @@ async function procPdf(d,p,W,X,ver,vers){
   const pend=t=>t?P.para(t):P.para('Pendiente.',{st:'i',c:'#b42318'}),lst=t=>{const l=lines(t);l.length?P.bullets(l):P.para('Pendiente.',{st:'i',c:'#b42318'})};
   P.h1('1. Objetivo');pend(p.objetivo||d.objetivo);P.h1('2. Alcance');pend(p.alcance);
   P.h1('3. Responsabilidades');P.bullets(resp.map(r=>[{t:r.n+'. ',st:'b'},...r.partes.flatMap(([l,x],j)=>[{t:(j?' ':'')+l,st:'b'},{t:x}])]));
-  P.h1('4. Definiciones');lst(p.definiciones);P.h1('5. Documentos y registros');lst(p.referencias);
+  P.h1('4. Definiciones');lst(p.definiciones);P.h1('5. Documentos y registros');lst(refTxt(d,p));
   P.h1('6. Caracterización (SIPOC)');P.table(['Proveedores','Entradas','Req. de entrada','Proceso macro','Salidas','Req. de salida','Clientes'],W.map((m,i)=>{const q=m.sipoc||{},c=t=>[{t:lines(t).join('\n')||'—',sz:8}];return[c(q.p),c(q.e),c(q.re),[{t:(i+1)+'. '+m.nombre,st:'b',sz:8.5},{t:m.responsable||'',sz:7.5,c:'#6b7280'}],c(q.s),c(q.rs),c(q.c)]}),[13,14,15,16,14,15,13],{fill:[null,null,null,'#f1f7f5']});
-  const fila=a=>{const sb=subsOf(d,a),cel=[{t:a.nombre,st:'b'}];if(a.forma!=='Decisión'&&(a.sig||[]).length>1)cel.push({t:'Pasa a: '+a.sig.map(x=>{const t=actOf(d,x);return t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:''}).filter(Boolean).join(' y '),sz:8,c:'#6b7280'});if(a.forma==='Decisión')cel.push({t:ramasOf(a).map(r=>{const t=actOf(d,r.dest);return r.etiqueta+' → '+(t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:'—')}).join('; '),sz:8,c:'#6b7280'});if(sb.length)cel.push({t:'Flujos de detalle: '+sb.map(s=>s.nombre).join(', '),sz:8,c:'#0b5d4b'});return[String(nm[a.id]),cel,a.responsable||'',a.descripcion||'']};
+  const fila=a=>{const sb=subsOf(d,a),cel=[{t:a.nombre,st:'b'}];if(a.forma!=='Decisión'&&(a.sig||[]).length>1)cel.push({t:'Pasa a: '+a.sig.map(x=>{const t=actOf(d,x);return t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:''}).filter(Boolean).join(' y '),sz:8,c:'#6b7280'});if(a.forma==='Decisión')cel.push({t:ramasOf(a).map(r=>{const t=actOf(d,r.dest);return r.etiqueta+' → '+(t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:'—')}).join('; '),sz:8,c:'#6b7280'});if(sb.length)cel.push({t:'Flujos de detalle: '+sb.map(s=>s.nombre).join(', '),sz:8,c:'#0b5d4b'});reglasDe(a).forEach(([l,x])=>cel.push({t:l+': '+x,sz:8,c:'#374151'}));return[String(nm[a.id]),cel,a.responsable||'',a.descripcion||'']};
   P.h1('7. Descripción de actividades');W.forEach((m,i)=>{P.h2(`7.${i+1} ${m.nombre}${m.responsable?'  ·  '+m.responsable:''}`);P.table(['#','Actividad','Responsable','Descripción'],m.acts.map(id=>actOf(d,id)).filter(Boolean).map(fila),[5,33,20,42])});
   if(fuera.length){P.h2(`7.${W.length+1} Excepciones y variantes`);P.table(['#','Actividad','Responsable','Descripción'],fuera.map(fila),[5,33,20,42])}
   let s=7;
@@ -1184,13 +1210,13 @@ async function procDocx(d,p,W,X,ver,vers){
   const lst=t=>{const l=lines(t);return l.length?l.map(x=>P('• '+x,{list:1,after:40})).join(''):P('Pendiente.',{i:1,c:'B42318'})};
   const acts=orderActs(d),nm=Object.fromEntries(acts.filter(a=>!isMark(a)).map((a,i)=>[a.id,i+1])),inP=new Set(W.flatMap(m=>m.acts)),fuera=acts.filter(a=>!inP.has(a.id)&&!isMark(a));
   const resp=respDe(acts);
-  const fila=a=>{const sb=subsOf(d,a),extra=[];if(a.forma!=='Decisión'&&(a.sig||[]).length>1)extra.push('Pasa a: '+a.sig.map(x=>{const t=actOf(d,x);return t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:''}).filter(Boolean).join(' y '));if(a.forma==='Decisión')extra.push(ramasOf(a).map(r=>{const t=actOf(d,r.dest);return r.etiqueta+' → '+(t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:'—')}).join('; '));if(sb.length)extra.push('Flujos de detalle: '+sb.map(s=>s.nombre).join(', '));
+  const fila=a=>{const sb=subsOf(d,a),extra=[];if(a.forma!=='Decisión'&&(a.sig||[]).length>1)extra.push('Pasa a: '+a.sig.map(x=>{const t=actOf(d,x);return t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:''}).filter(Boolean).join(' y '));if(a.forma==='Decisión')extra.push(ramasOf(a).map(r=>{const t=actOf(d,r.dest);return r.etiqueta+' → '+(t?(nm[t.id]?nm[t.id]+'. ':'')+t.nombre:'—')}).join('; '));if(sb.length)extra.push('Flujos de detalle: '+sb.map(s=>s.nombre).join(', '));reglasDe(a).forEach(([l,x])=>extra.push(l+': '+x));
     return[String(nm[a.id]),[P(a.nombre,{b:1,after:0,sz:20}),...extra.map(x=>P(x,{after:0,sz:18,c:'6B7280'}))],a.responsable||'',a.descripcion||'']};
   const titulo=d.raiz?'Flujo general de '+(d.nombre||'la empresa'):d.nombre;let s=6;
   let b=tbl(null,[[[P('PROCEDIMIENTO',{sz:16,c:'6B7280',after:0}),P(titulo,{b:1,sz:30,c:'0B5D4B',after:0})],[P('Código',{sz:16,c:'6B7280',after:0}),P(p.codigo||'—',{b:1,after:0})],[P('Versión',{sz:16,c:'6B7280',after:0}),P(ver,{b:1,after:0})]],
     ['',[P('Elaborado por',{sz:16,c:'6B7280',after:0}),P(p.elaboro||'—',{b:1,after:0})],[P('Responsable',{sz:16,c:'6B7280',after:0}),P(d.dueno||'—',{b:1,after:0})]]],[4800,2300,2300]);
   b+=H1('1. Objetivo')+pend(p.objetivo||d.objetivo)+H1('2. Alcance')+pend(p.alcance)+H1('3. Responsabilidades')+resp.map(r=>P([run(r.n+'. ',{b:1}),...r.partes.flatMap(([l,x],j)=>[run((j?' ':'')+l,{b:1}),run(x)])],{list:1,after:40})).join('');
-  b+=H1('4. Definiciones')+lst(p.definiciones)+H1('5. Documentos y registros')+lst(p.referencias);
+  b+=H1('4. Definiciones')+lst(p.definiciones)+H1('5. Documentos y registros')+lst(refTxt(d,p));
   b+=H1('6. Caracterización (SIPOC)')+tbl(['Proveedores','Entradas','Req. de entrada','Proceso macro','Salidas','Req. de salida','Clientes'],W.map((m,i)=>{const q=m.sipoc||{},c=t=>lines(t).map(x=>P(x,{after:0,sz:17}));return[c(q.p),c(q.e),c(q.re),[P((i+1)+'. '+m.nombre,{b:1,after:0,sz:17})],c(q.s),c(q.rs),c(q.c)]}),[1250,1350,1400,1500,1350,1400,1250]);
   b+=H1('7. Descripción de actividades');W.forEach((m,i)=>{b+=H2(`7.${i+1} ${m.nombre}${m.responsable?' · '+m.responsable:''}`)+tbl(['#','Actividad','Responsable','Descripción'],m.acts.map(id=>actOf(d,id)).filter(Boolean).map(fila),[500,3200,1900,3800])});
   if(fuera.length)b+=H2(`7.${W.length+1} Excepciones y variantes`)+tbl(['#','Actividad','Responsable','Descripción'],fuera.map(fila),[500,3200,1900,3800]);
@@ -1292,9 +1318,9 @@ function iaMarkdown(){
     if(d.editado)P(`- Última edición: ${fmtF(d.editado)}${d.editadoPor?' por '+d.editadoPor:''}`);P('');
     if(!acts.length){P('Sin actividades.');P('');return}
     P('**Actividades**');P('');
-    tabla(['#','Tipo','Actividad','Responsable','Descripción','Pasa a','Flujos de detalle'],acts.map((a,i)=>{const sb=subsOf(d,a);
+    tabla(['#','Tipo','Actividad','Responsable','Descripción','Pasa a','Reglas (criterio, quién decide, sistema, tiempo, documento, excepciones)','Flujos de detalle'],acts.map((a,i)=>{const sb=subsOf(d,a);
       const nx=a.forma==='Decisión'?ramasOf(a).map(r=>`${r.etiqueta} → ${nm[r.dest]?nm[r.dest]+'. '+actOf(d,r.dest).nombre:'sin destino'}`).join('; '):a.forma==='Fin'?'Termina':(a.sig||[]).length?a.sig.filter(x=>nm[x]).map(x=>nm[x]+'. '+actOf(d,x).nombre).join(' y '):(acts[i+1]?(i+2)+'. '+acts[i+1].nombre:'—');
-      return[String(i+1),a.forma||'Actividad',a.nombre,a.responsable||'',a.descripcion||'',nx,sb.map(s=>s.nombre).join(', ')]}));
+      return[String(i+1),a.forma||'Actividad',a.nombre,a.responsable||'',a.descripcion||'',nx,reglasDe(a).map(([l,x])=>l+': '+x).join(' | '),sb.map(s=>s.nombre).join(', ')]}));
     const W=Array.isArray(d.macro)&&d.macro.length?d.macro:null,X=d.carx||{};
     if(W){P('**Caracterización (SIPOC)**');P('');tabla(['Proceso macro','Responsable','Proveedores','Entradas','Requerimientos de entrada','Salidas','Requerimientos de salida','Clientes'],W.map((m,i)=>{const q=m.sipoc||{};return[(i+1)+'. '+m.nombre,m.responsable||'',q.p,q.e,q.re,q.s,q.rs,q.c]}))}
     if((X.ind||[]).length){P('**Indicadores**');P('');tabla(['Indicador','Cómo se calcula','Meta','Frecuencia'],X.ind.map(r=>[r.n,r.f,r.m,r.q]))}
@@ -1609,6 +1635,9 @@ document.addEventListener('click',async e=>{
   case 'dic-start':if(listening){stopDictado();flushDictado(false)}else startDictado();break;
   case 'dic-apply':flushDictado(true);break;
   case 'dlg-close':closeDlg(true);break;
+  case 'ex-add':{const c=$('#exRows');if(c){c.insertAdjacentHTML('beforeend',exRow({}));c.lastElementChild.querySelector('input').focus()}break}
+  case 'ex-del':{const r=b.closest('.exr'),c=$('#exRows');if(r&&c){if(c.children.length>1)r.remove();else r.querySelectorAll('input').forEach(x=>x.value='')}break}
+  case 'reg-next':{S.sel=b.dataset.id;const x=actOf(d,S.sel);overlay();drawer();if(x&&canWrite)actDlg(x);break}
   case 'wz-propose':S.wz=proponer(d,+($('#wzK')||{}).value||5);marcar();content();break;
   case 'mv-act':{const i=+b.dataset.m,dir=+b.dataset.d,W=S.wz;if(W[i].acts.length<2){toast('Cada proceso macro debe tener al menos una actividad.');break}if(dir<0)W[i-1].acts.push(W[i].acts.shift());else W[i+1].acts.unshift(W[i].acts.pop());marcar();content();break}
   case 'wz-sug':{const W=S.wz;W.forEach((m,i)=>{m.sipoc=m.sipoc||{p:'',e:'',re:'',s:'',rs:'',c:''};if(i>0&&!m.sipoc.e.trim()&&(W[i-1].sipoc||{}).s)m.sipoc.e=W[i-1].sipoc.s;if(i>0&&!m.sipoc.p.trim()&&W[i-1].responsable)m.sipoc.p=W[i-1].responsable;if(i<W.length-1&&!m.sipoc.c.trim()&&W[i+1].responsable)m.sipoc.c=W[i+1].responsable});marcar();content();toast('Conexiones sugeridas. Revisa y completa.');break}
