@@ -319,6 +319,7 @@ dialog{border-radius:10px}
 .rgf{border:1px solid var(--line2);border-radius:8px;padding:6px 12px 10px;margin:12px 0 0}.rgf legend{font-weight:700;font-size:13.5px;padding:0 6px}.exl .lbl{display:block;font-size:13px;font-weight:600;margin:6px 0 4px}.exr{display:grid;grid-template-columns:1fr 1fr 32px;gap:6px;margin-bottom:6px}.exr input{margin:0;width:100%;font:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;min-height:38px}.exr .ic{align-self:center}
 .wzh{display:flex;align-items:center;gap:10px}.wzbar{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}.wzbar i{display:block;height:100%;background:var(--pri)}.wzs{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px}.sugc{cursor:pointer;border:1px dashed #c7d2fe;background:#f5f7ff;color:#3730a3}.sugc:hover{background:#eef2ff}
 .pbox[draggable=true]{cursor:grab}.pbox.dragging{opacity:.35}.pbox.dropL{transform:translateX(12px);filter:brightness(.96)}.pbox.dropR{transform:translateX(-12px);filter:brightness(.96)}.pbox{transition:transform .12s}.boxes.dropIn{outline:2px dashed var(--pri);outline-offset:4px;border-radius:8px}
+#crumbs .navback{color:var(--pri);font-weight:600;border:1px solid var(--line2);background:#fff;padding:2px 10px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#crumbs .navsep{width:1px;height:16px;background:var(--line2);margin:0 6px}#crumbs .fglink{margin-left:auto;color:var(--pri);font-weight:600}
 .bdg.wifb{right:auto;left:-6px;background:#eef2ff;color:#3730a3;box-shadow:0 0 0 1px #c7d2fe}.wifi{margin:4px 0 8px;font-size:13.5px;line-height:1.45}.wif .btn{margin-top:2px}
 .rgl dl{margin:4px 0 0}.rgl dt{font-size:12px;color:var(--mut);margin-top:6px}.rgl dd{margin:0;font-size:13.5px}.rg{font-size:12px;color:#374151;margin-top:3px}
 .dchks{max-height:240px;overflow:auto;border:1px solid var(--line2);border-radius:6px;padding:4px 0;margin:-4px 0 4px;background:#fff}.dchk{display:flex!important;align-items:center;gap:8px;margin:0!important;padding:4px 8px;font-size:13.5px;cursor:pointer}.dchk:hover{background:var(--pri2)}.dchk input{width:17px!important;height:17px;min-height:0!important;margin:0!important;padding:0!important;flex:none;accent-color:var(--pri)}.dchk{color:var(--ink)!important;font-weight:400!important;line-height:1.35}.dgrp{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding:8px 8px 2px}
@@ -662,8 +663,8 @@ function render(force){
   if(force||!S.dirty)content();
   drawer()}
 function crumbs(){const d=D(S.cur),an=ancestors(d.id);
-  const nm=(i)=>i+1<an.length?an[i+1].d.nombre:d.nombre;
-  $('#crumbs').innerHTML=an.map((x,i)=>{const a0=actOf(x.d,x.act),a=a0&&norm(a0.nombre)!==norm(nm(i))?a0:null;return `<button data-a="node" data-id="${esc(x.d.id)}"${a?` data-sel="${esc(a.id)}"`:''}>${esc(x.d.raiz?'Empresa':x.d.nombre)}</button><span aria-hidden="true">›</span>${a?`<span class="via">${esc(a.nombre)}</span><span aria-hidden="true">›</span>`:''}`}).join('')+`<span class="cur">${esc(d.raiz?(d.nombre||'Empresa'):d.nombre)}</span>${d.raiz?'':`<span class="via">${isArea(d)?'Proceso '+esc((CATS.find(c=>c[0]===d.categoria)||[,'sin clasificar'])[1].toLowerCase()):'Flujo'}</span>`}`}
+  const nm=(i)=>i+1<an.length?an[i+1].d.nombre:d.nombre,pv=NAV[NAV.length-1],root=D('raiz'),fg=root&&(root.actividades||[]).length&&!(d.raiz&&S.step==='flujo');
+  $('#crumbs').innerHTML=(pv&&D(pv.id)?`<button class="navback" data-a="nav-back" title="Volver a donde estabas">‹ ${esc(navLbl(pv))}</button><span class="navsep" aria-hidden="true"></span>`:'')+an.map((x,i)=>{const a0=actOf(x.d,x.act),a=a0&&norm(a0.nombre)!==norm(nm(i))?a0:null;return `<button data-a="node" data-id="${esc(x.d.id)}"${a?` data-sel="${esc(a.id)}"`:''}>${esc(x.d.raiz?'Empresa':x.d.nombre)}</button><span aria-hidden="true">›</span>${a?`<span class="via">${esc(a.nombre)}</span><span aria-hidden="true">›</span>`:''}`}).join('')+`<span class="cur">${esc(d.raiz?(d.nombre||'Empresa'):d.nombre)}</span>${d.raiz?'':`<span class="via">${isArea(d)?'Proceso '+esc((CATS.find(c=>c[0]===d.categoria)||[,'sin clasificar'])[1].toLowerCase()):'Flujo'}</span>`}${fg?`<button class="fglink noprint" data-a="node" data-id="raiz" data-s="flujo" title="Flujo general de funciones cruzadas de la empresa">Flujo general ›</button>`:''}`}
 function steps(){const d=D(S.cur),L=stepsOf(d),hasHist=!isArea(d);
   $('#steps').innerHTML=L.map(([k,l],i)=>`<button class="st${S.step===k?' on':''}${hecho(d,k)?' ok':''}" role="tab" aria-selected="${S.step===k}" data-a="step" data-s="${k}"><b>${hecho(d,k)&&S.step!==k?'✓':i+1}</b>${l}</button>`).join('')+
   `<span style="flex:1"></span>${hasHist&&d.editado?`<span class="edit-by" style="align-self:center">Última edición: ${esc(d.editadoPor||'—')} · ${esc(fmtF(d.editado))}</span>`:''}${HV[S.step]!==undefined?`<button class="btn ghost sm vcomo" data-a="help" data-v="${HV[S.step]}" style="align-self:center" title="Video de este paso">▶ Ver cómo</button>`:''}${hasHist&&canWrite?`<button class="btn ghost sm" data-a="hist" style="align-self:center">${ic('hist')}Historial</button>`:''}`}
@@ -680,8 +681,14 @@ function content(){
   else if(S.step==='ops')el.innerHTML=opsHTML(d)}
 function agAll(){document.querySelectorAll('textarea.ag').forEach(x=>{x.style.height='auto';x.style.height=x.scrollHeight+2+'px'})}
 function flushAuto(){if(S.dirty&&canWrite){clearTimeout(S.asT);wzSave(true)}}
-function goStep(s){flushAuto();S.dirty=false;S.step=s;S.sel=null;S.selMap=null;S.wzFor=null;render(true);window.scrollTo(0,0)}
-function goNode(id,step,selId){if(!D(id))return;flushAuto();S.dirty=false;S.view='app';S.cur=id;const d=D(id);S.step=step||(d.raiz?'mapa':isArea(d)?'area':'flujo');S.sel=selId||null;S.selMap=null;S.zoom=1;S.wzFor=null;render(true);window.scrollTo(0,0)}
+function goStep(s){if(s!==S.step)navPush();flushAuto();S.dirty=false;S.step=s;S.sel=null;S.selMap=null;S.wzFor=null;render(true);window.scrollTo(0,0)}
+/* navegación: "‹ Volver" regresa a donde estabas (flujo anterior, paso anterior), también con el botón Atrás del navegador */
+const NAV=[];
+function navPush(){if(S.view!=='app'||!S.cur||!D(S.cur))return;const top=NAV[NAV.length-1],e={id:S.cur,step:S.step,sel:S.sel};if(top&&top.id===e.id&&top.step===e.step)return;NAV.push(e);if(NAV.length>40)NAV.shift();try{history.pushState({mp:NAV.length},'')}catch(_){}}
+function navBack(){const e=NAV.pop();if(!e||!D(e.id))return;flushAuto();S.dirty=false;S.view='app';S.cur=e.id;S.step=e.step;S.sel=e.sel||null;S.selMap=null;S.wzFor=null;render(true);window.scrollTo(0,0)}
+window.addEventListener('popstate',()=>{if(NAV.length){if(document.querySelector('dialog[open]'))closeDlg(true);navBack()}});
+const navLbl=e=>{const d=D(e.id);if(!d)return'';const st=(STEPS.find(s=>s[0]===e.step)||[])[1]||'';return d.raiz?(e.step==='flujo'?'Flujo general':'Mapa de procesos'):d.nombre+(e.id===S.cur&&st?' · '+st:'')};
+function goNode(id,step,selId){if(!D(id))return;if(id!==S.cur||(step||'')!==S.step)navPush();flushAuto();S.dirty=false;S.view='app';S.cur=id;const d=D(id);S.step=step||(d.raiz?'mapa':isArea(d)?'area':'flujo');S.sel=selId||null;S.selMap=null;S.zoom=1;S.wzFor=null;render(true);window.scrollTo(0,0)}
 const footNav=d=>{const L=stepsOf(d).map(x=>x[0]),i=L.indexOf(S.step),prev=L[i-1],next=L[i+1],lbl=s=>STEPS.find(x=>x[0]===s)[1];
   return `<div class="foot noprint"><div>${prev?`<button class="btn ghost" data-a="step" data-s="${prev}">‹ ${lbl(prev)}</button>`:''}</div><div class="row">${next?`<button class="btn pri" data-a="step" data-s="${next}">Continuar: ${lbl(next)} ›</button>`:''}</div></div>`};
 const svBadge=()=>canWrite?`<span class="svst ok" id="svst">Todo guardado</span>`:'';
@@ -1663,6 +1670,7 @@ document.addEventListener('click',async e=>{
   if(b.closest('.mlist')){const m=b.closest('details');if(m)m.open=false}
   switch(a){
   case 'step':goStep(b.dataset.s);break;
+  case 'nav-back':if(NAV.length){try{history.back()}catch(_){navBack()}}break;
   case 'node':goNode(id,b.dataset.s,b.dataset.sel);break;
   case 'mapsel':S.selMap=id;content();drawer();break;
   case 'close-dr':S.sel=null;S.selMap=null;if(S.step==='mapa')content();else overlay();drawer();break;
