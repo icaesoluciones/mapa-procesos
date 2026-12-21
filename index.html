@@ -555,7 +555,11 @@ function layoutFlow(d){
       const taken={};if(fw){fw.side='R';taken.R=1}L.filter(e=>e!==fw).sort((x,y)=>(y.main-x.main)||x.k-y.k).forEach(e=>{const s=pref(e).find(s=>!taken[s])||'R';taken[s]=1;e.side=s})}
     else L.forEach(e=>{e.main=true;e.side=e.q.i===p.i&&e.q.g!==p.g?(e.q.y>p.y?'B':'T'):'R'});
     L.forEach(e=>E.push(e))});
-  const prim={};{const inc={};E.forEach(e=>{if(e.q.i>e.p.i)(inc[e.tid]=inc[e.tid]||[]).push(e)});
+  /* CONECTORES: una conexión que salta 4 columnas o más (hacia adelante o atrás) no se dibuja de punta a punta: sale a un círculo numerado
+     y un círculo con el mismo número entra en el destino. Excepción: línea recta en la misma fila sin nada en medio.
+     También se usa conector cuando una conexión de 2 columnas o más solo se puede trazar cruzando otra línea. */
+  const LARGO=4,CONN=new Set(E.filter(e=>e.q.i!==e.p.i&&Math.abs(e.q.i-e.p.i)>=LARGO&&!(e.side==='R'&&e.q.g===e.p.g&&e.q.i>e.p.i&&rowFree(e.p.g,e.p.i,e.q.i))));
+  const prim={};{const inc={};E.forEach(e=>{if(e.q.i>e.p.i&&!CONN.has(e))(inc[e.tid]=inc[e.tid]||[]).push(e)});
     Object.entries(inc).forEach(([tid,L])=>{const q=P[tid];prim[tid]=L.slice().sort((x,y)=>(y.p.g===q.g)-(x.p.g===q.g)||(y.main-x.main)||y.p.i-x.p.i||Math.abs(x.p.g-q.g)-Math.abs(y.p.g-q.g)||x.p.o-y.p.o)[0]})}
   /* canales libres: horizontales entre filas y verticales entre columnas, con varias pistas cada uno */
   const slots=(lo,hi)=>{const c=(lo+hi)/2,o=[c];for(let d=8;d<=(hi-lo)/2+.1;d+=8)o.push(c+d,c-d);return o};
@@ -593,10 +597,11 @@ function layoutFlow(d){
       Ys.forEach(Y1=>{if(!okS(0,Y1))return;Ys.forEach(Y2=>{if(!okT(0,Y2))return;X1s.forEach(X=>C.push([[sx,sy],[sx,Y1],[X,Y1],[X,Y2],[tx,Y2],[tx,ty]]))})})}
     return C};
   const order=E.slice().sort((x,y)=>{const r=e=>e.q.i===e.p.i?0:prim[e.tid]===e?1:e.q.i>e.p.i?2:3,sp=e=>Math.abs(e.q.cx-e.p.cx)+Math.abs(e.q.cy-e.p.cy)*.6;return r(x)-r(y)||sp(x)-sp(y)});
-  const jdots=[],vcount={};
+  const jdots=[],vcount={},CX=[];
   order.forEach(e=>{const{p,q}=e,isP=prim[e.tid]===e,back=q.i<p.i,same=q.i===p.i;
     const vo=e.side==='R'?0:((vcount[e.a.id+e.side]=(vcount[e.a.id+e.side]||0)+1)-1)*12*(p.dec?0:1);
     const S=e.side==='R'?[R(p),p.cy,'R']:e.side==='B'?[p.cx+vo,B(p),'B']:[p.cx+vo,T(p),'T'];
+    if(CONN.has(e)){CX.push({e,S});return}
     const ents=same?[q.y>p.y?'T':'B']:isP?['L']:back?['B']:p.g<q.g?['T']:p.g>q.g?['B']:['T','B'];
     const cs=range(Math.min(p.i,q.i)-1,Math.max(p.i,q.i)),X1s=[...new Set([...vg(p.i),...vg(q.i-1),...vg(q.i),...cs.flatMap(vg)])],X2s=vg(q.i-1),Ys=gapsBetween(p.g,q.g);
     /* también se puede empalmar con una llegada ya trazada a la misma figura (se unen en una sola entrada) */
@@ -608,7 +613,7 @@ function layoutFlow(d){
     const pr=prim[e.tid],pd=pr&&DONE.find(r=>r.e===pr);
     if(!isP&&!back&&!same&&pd&&(!best||best.c>=1000)){const ls=pd.S[pd.S.length-1];
       if(ls.h)vg(q.i-1).forEach(jx=>{if(jx>ls.x0+6&&jx<ls.x1-6)tryC(route(e,S,[jx,q.cy,p.g<q.g?'T':'B'],X1s,X2s,Ys),[jx,q.cy],0,'J')})}
-    if(!best)return;e.td=best.td;
+    if(!best)return;if(!isP&&!same&&best.c>=1000&&Math.abs(q.i-p.i)>=2){CX.push({e,S});return}e.td=best.td;
     /* si se empalma con otra llegada a la misma figura, se marca el punto de unión */
     if(!best.jn&&best.td!=='L'){const J=DONE.filter(r=>r.e.tid===e.tid&&r.td===best.td);const on=([x,y])=>J.some(r=>r.S.some(s=>x>=s.x0-.5&&x<=s.x1+.5&&y>=s.y0-.5&&y<=s.y1+.5));
       for(let j=1;j<best.pts.length-1;j++)if(on(best.pts[j])){const[x0,y0]=best.pts[j-1],[x1,y1]=best.pts[j];let lo=0,hi=1;for(let it=0;it<20;it++){const m=(lo+hi)/2;on([x0+(x1-x0)*m,y0+(y1-y0)*m])?hi=m:lo=m}jdots.push([x0+(x1-x0)*hi,y0+(y1-y0)*hi]);break}}
@@ -617,6 +622,17 @@ function layoutFlow(d){
     if(best.jn)jdots.push(best.jn);
     if(e.lbl){const[sx,sy]=S;e.side==='R'?pill(sx+14,sy-10,e.lbl):pill(sx+16,e.side==='B'?sy+12:sy-12,e.lbl)}});
   jdots.forEach(([x,y])=>{ed+=`<circle cx="${x}" cy="${y}" r="5" fill="#7b8794" stroke="#fff" stroke-width="1.5"/>`});
+  if(CX.length){const tg=[...new Set(CX.map(c=>c.e.tid))].sort((a,b)=>P[a].i-P[b].i||P[a].g-P[b].g),nro={};tg.forEach((id,k)=>nro[id]=k+1);
+    const circ=(x,y,n)=>{ed+=`<circle cx="${x}" cy="${y}" r="10" fill="#fff" stroke="#7b8794" stroke-width="1.6"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${n}</text>`};
+    const busy=(x,y)=>x<lw+16||y<top+12||y>H-14||x>W-14||DONE.some(r=>r.S.some(s=>s.x0-13<x&&s.x1+13>x&&s.y0-13<y&&s.y1+13>y))||OB.some(o=>o.x0-13<x&&o.x1+13>x&&o.y0-13<y&&o.y1+13>y);
+    CX.forEach(({e,S})=>{const[sx,sy,sd]=S,k=nro[e.tid],[cx,cy]=sd==='R'?[sx+24,sy]:sd==='B'?[sx,sy+24]:[sx,sy-24],ex=sd==='R'?[cx-10,cy]:sd==='B'?[cx,cy-10]:[cx,cy+10];
+      ed+=`<path d="M${sx} ${sy}L${ex[0]} ${ex[1]}" stroke="#7b8794" stroke-width="1.6" fill="none"/>`;circ(cx,cy,k);
+      if(e.lbl)sd==='R'?pill(sx+24,sy-21,e.lbl):pill(sx+30,sd==='B'?sy+12:sy-12,e.lbl)});
+    tg.forEach(id=>{const q=P[id],k=nro[id],lu=DONE.some(r=>r.e.tid===id&&r.td==='L'),yT=x=>edgeY(q,x,true),yB=x=>edgeY(q,x,false);
+      const C=[];if(!lu)C.push(['L',Lx(q)-26,q.cy]);[0,-30,30].forEach(dx=>C.push(['T',q.cx+dx,yT(q.cx+dx)-26],['B',q.cx+dx,yB(q.cx+dx)+26]));
+      const[sd,x,y]=C.find(([,x,y])=>!busy(x,y))||C[0];circ(x,y,k);
+      const a=sd==='L'?`M${x+10} ${y}L${Lx(q)-3} ${y}`:sd==='T'?`M${x} ${y+10}L${x} ${yT(x)-3}`:`M${x} ${y-10}L${x} ${yB(x)+3}`;
+      ed+=`<path d="${a}" stroke="#7b8794" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>`})}
   let bx='';
   acts.forEach((a,i)=>{const p=P[a.id],cx=p.cx,cy=p.cy,f=a.forma||'Actividad',sub=kids(d.id,a.id).length;
     if(f==='Decisión')bx+=`<path d="M${cx} ${p.y-8} L${p.x+bw+6} ${cy} L${cx} ${p.y+bh+8} L${p.x-6} ${cy}Z" fill="#fffbeb" stroke="#b45309" stroke-width="1.4" stroke-linejoin="round" filter="url(#s)"/>`;
