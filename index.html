@@ -625,9 +625,9 @@ function layoutFlow(d){
   if(CX.length){const tg=[...new Set(CX.map(c=>c.e.tid))].sort((a,b)=>P[a].i-P[b].i||P[a].g-P[b].g),nro={};tg.forEach((id,k)=>nro[id]=k+1);
     const circ=(x,y,n)=>{ed+=`<circle cx="${x}" cy="${y}" r="10" fill="#fff" stroke="#7b8794" stroke-width="1.6"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${n}</text>`};
     const busy=(x,y)=>x<lw+16||y<top+12||y>H-14||x>W-14||DONE.some(r=>r.S.some(s=>s.x0-13<x&&s.x1+13>x&&s.y0-13<y&&s.y1+13>y))||OB.some(o=>o.x0-13<x&&o.x1+13>x&&o.y0-13<y&&o.y1+13>y);
-    CX.forEach(({e,S})=>{const[sx,sy,sd]=S,k=nro[e.tid],[cx,cy]=sd==='R'?[sx+24,sy]:sd==='B'?[sx,sy+24]:[sx,sy-24],ex=sd==='R'?[cx-10,cy]:sd==='B'?[cx,cy-10]:[cx,cy+10];
-      ed+=`<path d="M${sx} ${sy}L${ex[0]} ${ex[1]}" stroke="#7b8794" stroke-width="1.6" fill="none"/>`;circ(cx,cy,k);
-      if(e.lbl)sd==='R'?pill(sx+24,sy-21,e.lbl):pill(sx+30,sd==='B'?sy+12:sy-12,e.lbl)});
+    CX.forEach(({e,S})=>{const[sx,sy,sd]=S,k=nro[e.tid],[cx,cy]=sd==='R'?[sx+(free(e.p.i+1,e.p.g)?36:e.p.dec?26:28),sy]:sd==='B'?[sx,sy+30]:[sx,sy-30],ex=sd==='R'?[cx-10,cy]:sd==='B'?[cx,cy-10]:[cx,cy+10];
+      ed+=`<path d="M${sx} ${sy}L${ex[0]} ${ex[1]}" stroke="#7b8794" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>`;circ(cx,cy,k);
+      if(e.lbl)sd==='R'?pill(sx+12,sy-19,e.lbl):pill(sx+18,sd==='B'?sy+12:sy-12,e.lbl)});
     tg.forEach(id=>{const q=P[id],k=nro[id],lu=DONE.some(r=>r.e.tid===id&&r.td==='L'),yT=x=>edgeY(q,x,true),yB=x=>edgeY(q,x,false);
       const C=[];if(!lu)C.push(['L',Lx(q)-26,q.cy]);[0,-30,30].forEach(dx=>C.push(['T',q.cx+dx,yT(q.cx+dx)-26],['B',q.cx+dx,yB(q.cx+dx)+26]));
       const[sd,x,y]=C.find(([,x,y])=>!busy(x,y))||C[0];circ(x,y,k);
