@@ -321,6 +321,7 @@ dialog{border-radius:10px}
 .pbox[draggable=true]{cursor:grab}.pbox.dragging{opacity:.35}.pbox.dropL{transform:translateX(12px);filter:brightness(.96)}.pbox.dropR{transform:translateX(-12px);filter:brightness(.96)}.pbox{transition:transform .12s}.boxes.dropIn{outline:2px dashed var(--pri);outline-offset:4px;border-radius:8px}
 #crumbs .navback{color:var(--pri);font-weight:600;border:1px solid var(--line2);background:#fff;padding:2px 10px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#crumbs .navsep{width:1px;height:16px;background:var(--line2);margin:0 6px}#crumbs .fglink{margin-left:auto;color:var(--pri);font-weight:600}
 #crumbs .usos{flex-basis:100%;font-size:12.5px;margin-top:2px}#crumbs .usos button{color:var(--pri);font-weight:600}.lkw{position:relative;margin-bottom:8px}.lktag{display:block;font-size:11.5px;color:#3730a3;margin:0 0 3px 2px}.lkdel{font-size:12px;margin:-2px 0 0 4px}
+.vlist{max-height:46vh;overflow:auto;border:1px solid var(--line2);border-radius:8px;background:#fff}#vq{width:100%;font:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid var(--line2);border-radius:8px;padding:9px 12px}.vrow>span{flex:1;text-align:left}.vrow{display:flex!important;justify-content:flex-start!important;flex-direction:row!important;gap:10px;align-items:flex-start;margin:0!important;padding:7px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-weight:400!important;color:var(--ink)!important}.vrow:hover{background:var(--pri2)}.vlist [hidden]{display:none!important}.vrow input{width:auto!important;margin:3px 0 0!important;min-height:0!important;flex:none}.vrow.off{opacity:.5;cursor:default}.vsub{font-size:12px;font-weight:600;color:var(--mut);padding:6px 10px 2px 14px}.vgrp{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding:10px 10px 4px;background:var(--panel)}
 .bdg.wifb{right:auto;left:-6px;background:#eef2ff;color:#3730a3;box-shadow:0 0 0 1px #c7d2fe}.wifi{margin:4px 0 8px;font-size:13.5px;line-height:1.45}.wif .btn{margin-top:2px}
 .rgl dl{margin:4px 0 0}.rgl dt{font-size:12px;color:var(--mut);margin-top:6px}.rgl dd{margin:0;font-size:13.5px}.rg{font-size:12px;color:#374151;margin-top:3px}
 .dchks{max-height:240px;overflow:auto;border:1px solid var(--line2);border-radius:6px;padding:4px 0;margin:-4px 0 4px;background:#fff}.dchk{display:flex!important;align-items:center;gap:8px;margin:0!important;padding:4px 8px;font-size:13.5px;cursor:pointer}.dchk:hover{background:var(--pri2)}.dchk input{width:17px!important;height:17px;min-height:0!important;margin:0!important;padding:0!important;flex:none;accent-color:var(--pri)}.dchk{color:var(--ink)!important;font-weight:400!important;line-height:1.35}.dgrp{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);padding:8px 8px 2px}
@@ -875,14 +876,24 @@ function actDlg(a){const d=D(S.cur);
     put('diagramas',{...cur,actividades:(cur.actividades||[]).map(x=>{if(x.id!==a.id)return x;const n={...x,nombre:tx('nombre'),responsable:tx('responsable'),forma:fd.get('forma'),descripcion:tx('descripcion'),sistema:tx('sistema'),tiempo:tx('tiempo'),docId:tx('docId'),excepciones:ex};
       if(x.forma==='Decisión'){n.ramas=ramasOf(x).map((r,j)=>({...r,criterio:String(cr[j]||'').trim()}));n.autoridad=tx('autoridad')}return n})})},null,true)}
 function vincDlg(a){const d=D(S.cur),anc=new Set([d.id,...ancestors(d.id).map(x=>x.d.id)]),ya=new Set([...(a.vinc||[]),...subsOf(d,a).map(x=>x.id)]);
-  const tree=(x,lvl)=>(anc.has(x.id)||ya.has(x.id)?'':`<option value="${esc(x.id)}">${'\u00a0\u00a0\u00a0'.repeat(lvl)}${lvl?'↳ ':''}${esc(x.nombre)}${isArea(x)?' — todo el proceso':''}</option>`)+kids(x.id).map(k=>tree(k,lvl+1)).join('');
-  const opts=CATS.map(c=>{const L=procOrd(c[0]).map(p=>tree(p,0)).join('');return L?`<optgroup label="${esc(c[2])}">${L}</optgroup>`:''}).join('');
-  if(!opts){toast('Aún no hay otros procesos o flujos para vincular.');return}
-  openDlg(`<h3>Vincular a un proceso o flujo existente</h3><p class="mut">${esc(a.nombre)}</p>
-  <label>¿Dónde está documentado este paso?<select name="t" required>${opts}</select></label>
+  /* listado de TODOS los procesos y flujos de la empresa, con buscador */
+  const rows=[],seen=new Set(),add=(x,lvl)=>{if(!x||seen.has(x.id))return;seen.add(x.id);const off=anc.has(x.id)?(x.id===d.id?'es este mismo flujo':'contiene este paso'):ya.has(x.id)?'ya vinculado':'';
+    rows.push(`<label class="vrow${off?' off':''}" style="padding-left:${8+lvl*20}px" data-q="${esc(deacc(pathOf(x.id)+' '+(x.dueno||'')))}"><input type="radio" name="t" value="${esc(x.id)}"${off?' disabled':''} required><span><b>${esc(x.nombre)}</b> <span class="mut">${isArea(x)?'· proceso completo':'· flujo'}${x.dueno?' · '+esc(x.dueno):''}${off?' · '+off:''}</span></span></label>`);
+    kids(x.id).sort(byName).forEach(k=>add(k,lvl+1))};
+  CATS.forEach(c=>{const L=procOrd(c[0]);if(L.length){rows.push(`<div class="vgrp">${esc(c[2])}</div>`);L.forEach(p=>add(p,0))}});
+  const sueltos=mapKids().filter(x=>!seen.has(x.id));if(sueltos.length){rows.push('<div class="vgrp">Sin franja</div>');sueltos.forEach(p=>add(p,0))}
+  const R0=D('raiz'),fg=kids('raiz').filter(x=>!seen.has(x.id));
+  if(fg.length){rows.push('<div class="vgrp">Flujo general (funciones cruzadas)</div>');
+    orderActs(R0).forEach(ac=>{const L=fg.filter(x=>x.parentActId===ac.id);if(L.length){rows.push(`<div class="vsub">Actividad: ${esc(ac.nombre)}</div>`);L.forEach(p=>add(p,1))}});
+    const otros=fg.filter(x=>!seen.has(x.id));if(otros.length){rows.push('<div class="vsub">Otros flujos</div>');otros.forEach(p=>add(p,1))}}
+  if(!seen.size){toast('Aún no hay procesos ni flujos creados.');return}
+  openDlg(`<h3>Vincular a un proceso o flujo existente</h3><p class="mut" style="margin-top:-4px">Paso: <b>${esc(a.nombre)}</b></p>
+  <input id="vq" placeholder="Buscar proceso o flujo…" autocomplete="off" style="margin:4px 0 8px">
+  <div class="vlist">${rows.join('')}</div>
   <p class="hint">No se copia nada: el paso muestra y abre el original. Si cambias el original, aquí se ve actualizado.</p>
   <div class="row end" style="margin-top:12px"><button type="button" class="btn" data-a="dlg-close">Cancelar</button><button class="btn pri">Vincular</button></div>`,
-  fd=>{const tid=fd.get('t'),cur=D(d.id);put('diagramas',{...cur,actividades:(cur.actividades||[]).map(y=>y.id===a.id?{...y,vinc:[...new Set([...(y.vinc||[]),tid])]}:y)});toast('Vinculado a '+(D(tid)||{}).nombre+'.')})}
+  fd=>{const tid=fd.get('t');if(!tid){toast('Elige un proceso o flujo.');return false}const cur=D(d.id);put('diagramas',{...cur,actividades:(cur.actividades||[]).map(y=>y.id===a.id?{...y,vinc:[...new Set([...(y.vinc||[]),tid])]}:y)});toast('Vinculado a '+(D(tid)||{}).nombre+'.')},null,true);
+  const q=$('#vq');q.focus();q.addEventListener('input',()=>{const v=deacc(q.value).trim();document.querySelectorAll('.vlist .vrow').forEach(r=>r.hidden=!!v&&!r.dataset.q.includes(v));['vsub','vgrp'].forEach(cl=>document.querySelectorAll('.vlist .'+cl).forEach(g=>{let n=g.nextElementSibling,vis=false;while(n&&!n.classList.contains('vgrp')&&!(cl==='vsub'&&n.classList.contains('vsub'))){if(!n.hidden&&n.classList.contains('vrow'))vis=true;n=n.nextElementSibling}g.hidden=!vis}))})}
 function wifDlg(a){const d=D(S.cur);openDlg(`<h3>¿Qué pasa si…?</h3><p class="mut">${esc(a.nombre)}</p>
   <label>Si…<input name="si" required placeholder="Ej.: el transportista no está disponible"></label>
   <label>Entonces…<textarea name="hacer" rows="3" required placeholder="Ej.: llamar al transportista alterno de la lista aprobada y avisar al cliente del nuevo horario"></textarea></label>
