@@ -465,6 +465,7 @@ const actOf=(d,aId)=>(d&&d.actividades||[]).find(a=>a.id===aId)||null;
 const orderActs=d=>(d&&d.actividades||[]).map((a,i)=>({a,i})).sort((x,y)=>(num(x.a.orden)||1e6+x.i)-(num(y.a.orden)||1e6+y.i)||x.i-y.i).map(x=>x.a);
 const isOpenOp=i=>i.tipo==='oportunidad'&&i.estado!=='Cerrada';
 const opsOf=id=>Object.values(S.items).filter(i=>i.tipo==='oportunidad'&&i.diagramaId===id);
+const opsAct=(d,a)=>{const sids=new Set(subsOf(d,a).flatMap(s=>subtree(s.id)));return Object.values(S.items).filter(i=>isOpenOp(i)&&((i.diagramaId===d.id&&i.actividadId===a.id)||sids.has(i.diagramaId))).length};
 const openIn=ids=>Object.values(S.items).filter(i=>ids.has(i.diagramaId)&&isOpenOp(i)).length;
 function responsables(){const m={};Object.values(S.diag).flatMap(d=>[(d.dueno||'').trim(),...(d.actividades||[]).map(a=>String(a.responsable||'').trim())]).filter(Boolean).forEach(r=>{const k=norm(r);if(!m[k])m[k]=r});return Object.values(m).sort((a,b)=>a.localeCompare(b,'es'))}
 const STEPS=[['mapa','Mapa de procesos'],['flujo','Flujo'],['car','Caracterización'],['proc','Procedimiento'],['ops','Oportunidades'],['area','Flujos del proceso']];
@@ -502,7 +503,7 @@ function rpath(pts,r){const P=[];pts.forEach(p=>{const l=P[P.length-1];if(!l||Ma
   const z=P[P.length-1];return d+` L${z[0]} ${z[1]}`}
 const LANEC=['#0b5d4b'];
 function layoutFlow(d){
-  const acts=orderActs(d),key=JSON.stringify([d.nombre,acts,kids(d.id).map(k=>k.parentActId)]);
+  const acts=orderActs(d),TAG={};acts.forEach(a=>{const ex=exOf(a).length,op=opsAct(d,a);if(ex||op)TAG[a.id]={ex,op}});const key=JSON.stringify([d.nombre,acts,kids(d.id).map(k=>k.parentActId),TAG]);
   if(genCache.key===key)return genCache.L;
   const lk=a=>norm(a.responsable)||'sin responsable',disp={};acts.forEach(a=>{const k=lk(a);if(!disp[k])disp[k]=String(a.responsable||'').trim()||'Sin responsable'});
   const lanes=[...new Set(acts.map(lk))];
@@ -657,13 +658,17 @@ function layoutFlow(d){
       const a=sd==='L'?`M${x+10} ${y}L${Lx(q)-3} ${y}`:sd==='T'?`M${x} ${y+10}L${x} ${yT(x)-3}`:`M${x} ${y-10}L${x} ${yB(x)+3}`;
       ed+=`<path d="${a}" stroke="#7b8794" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>`})}
   let bx='';
-  acts.forEach((a,i)=>{const p=P[a.id],cx=p.cx,cy=p.cy,f=a.forma||'Actividad',sub=kids(d.id,a.id).length+linksOf(a).length,bIn=USED.has(a.id+'|B'),lk1=!kids(d.id,a.id).length&&linksOf(a).length===1?linksOf(a)[0]:null;
+  acts.forEach((a,i)=>{const p=P[a.id],cx=p.cx,cy=p.cy,f=a.forma||'Actividad',sub=kids(d.id,a.id).length+linksOf(a).length,bIn=USED.has(a.id+'|B'),tgc=TAG[a.id],tg=!!tgc&&f!=='Decisión'&&f!=='Inicio'&&f!=='Fin',lk1=!kids(d.id,a.id).length&&linksOf(a).length===1?linksOf(a)[0]:null;
     if(f==='Decisión')bx+=`<path d="M${cx} ${p.y-8} L${p.x+bw+6} ${cy} L${cx} ${p.y+bh+8} L${p.x-6} ${cy}Z" fill="#fffbeb" stroke="#b45309" stroke-width="1.4" stroke-linejoin="round" filter="url(#s)"/>`;
     else if(f==='Inicio'||f==='Fin')bx+=`<rect x="${p.x+20}" y="${p.y+14}" width="${bw-40}" height="${bh-28}" rx="${(bh-28)/2}" fill="#ffffff" stroke="${f==='Inicio'?'#0b5d4b':'#0f172a'}" stroke-width="${f==='Inicio'?1.8:3}" filter="url(#s)"/>`;
     else bx+=`<rect x="${p.x}" y="${p.y}" width="${bw}" height="${bh}" rx="6" fill="#ffffff" stroke="${sub?'#0b5d4b':'#cbd5e1'}" stroke-width="${sub?2:1.1}" filter="url(#s)"/>`;
     if(sub){const t=lk1?'↗ '+(lk1.nombre.length>24?lk1.nombre.slice(0,23)+'…':lk1.nombre):sub===1?'1 flujo de detalle':sub+' flujos de detalle',tw=t.length*5.4+14;const py=bIn?p.y+bh-21:p.y+bh-9;bx+=`<rect x="${cx-tw/2}" y="${py}" width="${tw}" height="17" rx="8.5" fill="#0b5d4b"/><text x="${cx}" y="${py+12}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#fff">${t}</text>`}
+    /* indicadores (qué pasa si / mejoras): siempre en el mismo lugar, dentro de la figura, sin tapar flechas */
+    if(tgc){const ex=tgc.ex?`<tspan fill="#4338ca">${tgc.ex} qué pasa si</tspan>`:'',op=tgc.op?`<tspan fill="#c2410c">${tgc.op} ${tgc.op===1?'mejora':'mejoras'}</tspan>`:'';
+      if(tg)bx+=`<text x="${cx}" y="${p.y+14}" text-anchor="middle" font-size="10" font-weight="700">${ex}${ex&&op?'<tspan fill="#94a3b8"> · </tspan>':''}${op}</text>`;
+      else if(f==='Decisión'){if(ex)bx+=`<text x="${p.x-4}" y="${p.y+2}" font-size="10" font-weight="700">${ex}</text>`;if(op)bx+=`<text x="${p.x+bw+4}" y="${p.y+2}" text-anchor="end" font-size="10" font-weight="700">${op}</text>`}}
     const fill=f==='Inicio'?'#0b5d4b':'#0f172a';
-    wrapTxt(a.nombre,f==='Decisión'?15:f==='Inicio'||f==='Fin'?17:20).slice(0,f==='Decisión'?3:f==='Inicio'||f==='Fin'?2:sub&&bIn?3:4).forEach((t,j,L)=>{bx+=`<text x="${cx}" y="${cy+(j-(L.length-1)/2)*17+5-(sub&&f!=='Decisión'?(bIn?10:4):0)}" text-anchor="middle" font-size="${f==='Inicio'||f==='Fin'?12.5:13}" font-weight="${f==='Inicio'||f==='Fin'?600:500}" fill="${fill}">${esc(t)}</text>`})});
+    ((W0,mx)=>W0.length>mx?[...W0.slice(0,mx-1),W0[mx-1].replace(/\s*\S*$/,'')+'…']:W0)(wrapTxt(a.nombre,f==='Decisión'?15:f==='Inicio'||f==='Fin'?17:20),f==='Decisión'?3:f==='Inicio'||f==='Fin'?2:Math.max(2,4-(sub&&bIn?1:0)-(tg?1:0))).forEach((t,j,L)=>{bx+=`<text x="${cx}" y="${cy+(j-(L.length-1)/2)*16+5-(sub&&f!=='Decisión'?(bIn?10:4):0)+(tg?7:0)}" text-anchor="middle" font-size="${f==='Inicio'||f==='Fin'?12.5:13}" font-weight="${f==='Inicio'||f==='Fin'?600:500}" fill="${fill}">${esc(t)}</text>`})});
   g+=ed+bx+lb;
   Object.keys(pos).forEach(id=>{pos[id].tu=USED.has(id+'|T')});
   if(HX>H){Object.values(pos).forEach(z=>{z.y*=H/HX;z.h*=H/HX});g=g.replace('<rect width="100%" height="100%"','<rect width="100%" height="100%"')}
@@ -771,8 +776,8 @@ async function drawStage(){
 function overlay(){
   const d=D(S.cur),ov=$('#ov');if(!ov||!d)return;
   ov.innerHTML=(d.actividades||[]).map(a=>{const z=zoneOf(d,a);if(!z)return'';
-    const sids=new Set(subsOf(d,a).flatMap(s=>subtree(s.id))),n=Object.values(S.items).filter(i=>isOpenOp(i)&&((i.diagramaId===d.id&&i.actividadId===a.id)||sids.has(i.diagramaId))).length;
-    return `<button class="hs${a.id===S.sel?' sel':''}" data-a="act" data-id="${esc(a.id)}" style="left:${num(z.x)*100}%;top:${num(z.y)*100}%;width:${num(z.w)*100}%;height:${num(z.h)*100}%" aria-label="${esc(a.nombre)}">${n?`<span class="bdg${z.tu?' cmp':''}" title="${n===1?'1 mejora pendiente':n+' mejoras pendientes'}">${z.tu?n+' ▲':n===1?'1 mejora':n+' mejoras'}</span>`:''}${exOf(a).length?`<span class="bdg wifb${z.tu?' cmp':''}" title="${exOf(a).length} ${exOf(a).length===1?'situación prevista':'situaciones previstas'}: qué hacer si…">${z.tu?'? '+exOf(a).length:exOf(a).length+' qué pasa si'}</span>`:''}</button>`}).join('')}
+    const n=opsAct(d,a),nx=exOf(a).length,tip=[nx&&nx+(nx===1?' situación prevista (qué pasa si)':' situaciones previstas (qué pasa si)'),n&&n+(n===1?' mejora pendiente':' mejoras pendientes')].filter(Boolean).join(' · ');
+    return `<button class="hs${a.id===S.sel?' sel':''}" data-a="act" data-id="${esc(a.id)}" style="left:${num(z.x)*100}%;top:${num(z.y)*100}%;width:${num(z.w)*100}%;height:${num(z.h)*100}%" aria-label="${esc(a.nombre)}"${tip?` title="${esc(a.nombre+' — '+tip)}"`:''}></button>`}).join('')}
 
 /* ================= panel lateral ================= */
 function drawer(){
