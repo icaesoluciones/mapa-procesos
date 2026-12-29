@@ -438,8 +438,12 @@ function put(col,obj,o={}){
       S.wzFor=null;ck='';render(true)}
     else{S.revs[n.id]=body.rev;if(S.diag[n.id])S.diag[n.id].rev=body.rev}})}
 function del(col,id){const k=col==='diagramas'?'diag':'items';delete S[k][id];render();if(!canWrite)return Promise.resolve();return enqueue(id,()=>run('api_delete',C,K,col,id))}
-async function load(){if(S.demo)return;try{const r=await run('api_load',C);S.diag=Object.fromEntries((r.diag||[]).map(d=>[d.id,d]));S.items=Object.fromEntries((r.items||[]).map(i=>[i.id,i]));
-  S.revs=Object.fromEntries(Object.values(S.diag).map(d=>[d.id,num(d.rev)]));ensureRoot();if(!/modificó/.test($('#banner').textContent))$('#banner').textContent='';S.wzFor=null;render(true)}catch(e){$('#banner').textContent='No se pudieron cargar los datos: '+e.message}}
+/* al refrescar: si no cambió nada, no se vuelve a dibujar; si cambió, se conserva la posición de lectura */
+let LOADSIG='';
+function keepScroll(fn){const y=window.scrollY,inner=[...document.querySelectorAll('#app [id], #repo [id], #port [id]')].filter(e=>e.scrollTop>0).map(e=>[e.id,e.scrollTop]);fn();
+  const back=()=>{window.scrollTo(0,y);inner.forEach(([id,s])=>{const e=document.getElementById(id);if(e)e.scrollTop=s})};back();requestAnimationFrame(back);setTimeout(back,120)}
+async function load(auto){if(S.demo)return;try{const r=await run('api_load',C);const sig=JSON.stringify([r.diag,r.items]);if(auto&&sig===LOADSIG)return;const first=!LOADSIG;LOADSIG=sig;S.diag=Object.fromEntries((r.diag||[]).map(d=>[d.id,d]));S.items=Object.fromEntries((r.items||[]).map(i=>[i.id,i]));
+  S.revs=Object.fromEntries(Object.values(S.diag).map(d=>[d.id,num(d.rev)]));ensureRoot();if(!/modificó/.test($('#banner').textContent))$('#banner').textContent='';S.wzFor=null;if(first)render(true);else keepScroll(()=>render(true))}catch(e){$('#banner').textContent='No se pudieron cargar los datos: '+e.message}}
 function ensureRoot(){if(S.diag.raiz)return;const r={id:'raiz',raiz:true,nombre:BOOT.cliente?BOOT.cliente.nombre:'Empresa',actividades:[],creado:new Date().toISOString()};if(canWrite)put('diagramas',r);else S.diag.raiz=r}
 
 /* ================= modelo ================= */
@@ -1465,7 +1469,7 @@ async function verVersion(){if(!/^https?:/.test(location.protocol))return;
   try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const h=hashTxt(await r.text());
     if(UPD.base===null)UPD.base=h;else if(h!==UPD.base)UPD.nueva=true}catch(e){}}
 const seguro=()=>!pending&&!S.dirty&&!listening&&!$('#dlg').open&&!$('#help').open;
-function recargar(){try{sessionStorage.setItem('mp_resume',JSON.stringify({cur:S.cur,step:S.step,view:S.view}))}catch(e){}location.reload()}
+function recargar(){try{sessionStorage.setItem('mp_resume',JSON.stringify({cur:S.cur,step:S.step,view:S.view,y:window.scrollY}))}catch(e){}location.reload()}
 function revisarActualizacion(volvio){if(!UPD.nueva||!seguro())return;if(volvio||Date.now()-UPD.ultimo>=180000)recargar()}
 document.addEventListener('visibilitychange',async()=>{if(document.visibilityState==='visible'){await verVersion();revisarActualizacion(true)}});
 setInterval(async()=>{await verVersion();revisarActualizacion(false)},120000);
@@ -1876,10 +1880,10 @@ let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if(S.view==='
   C=BOOT.cliente.id;K=BOOT.k||'';canWrite=BOOT.mode==='gestionar';document.title='Mapa de procesos · '+BOOT.cliente.nombre;
   $('#cliName').textContent=BOOT.cliente.nombre;$('#modeTag').textContent=canWrite?'Edición':'Solo consulta';$('#modeTag').classList.toggle('g',canWrite);whoBtn();
   $('#app').hidden=false;await load();verVersion();
-  try{const r=JSON.parse(sessionStorage.getItem('mp_resume')||'null');sessionStorage.removeItem('mp_resume');if(r&&D(r.cur)){if(r.view==='port'||r.view==='repo'){S.view=r.view;render(true)}else goNode(r.cur,r.step)}}catch(e){}
+  try{const r=JSON.parse(sessionStorage.getItem('mp_resume')||'null');sessionStorage.removeItem('mp_resume');if(r&&D(r.cur)){if(r.view==='port'||r.view==='repo'){S.view=r.view;render(true)}else goNode(r.cur,r.step);if(r.y)setTimeout(()=>window.scrollTo(0,r.y),150)}}catch(e){}
   if(canWrite&&!yo())nombreDlg(true);
   setTimeout(tipCheck,1200);
-  setInterval(()=>{if(!pending&&!S.dirty&&!S.demo&&!$('#dlg').open&&document.visibilityState==='visible')load()},120000);
+  setInterval(()=>{if(!pending&&!S.dirty&&!S.demo&&!$('#dlg').open&&document.visibilityState==='visible')load(true)},120000);
 })();
 }
 </script>
