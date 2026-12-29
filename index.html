@@ -585,11 +585,17 @@ function layoutFlow(d){
     S.forEach((s,j)=>{if(s.x0<lw+12||s.x1>W-8||s.y0<top||s.y1>H-8)c+=1e6;
       OB.forEach(o=>{if((j===0&&o.id===e.a.id)||(j===S.length-1&&o.id===e.tid))return;
         if(s.x0<o.x1+3&&s.x1>o.x0-3&&s.y0<o.y1+3&&s.y1>o.y0-3)c+=1e6});
-      DONE.forEach(r=>{if(r.e.a.id===e.a.id&&r.e.side===e.side)return;const join=r.e.tid===e.tid&&r.td===e.td&&r.td!=='L';/* llegadas al mismo lado de la misma figura: pueden compartir tramo (se unen), pero no cruzarse */r.S.forEach(t=>{
-        if(join&&s.h===t.h)return;
+      LBR.forEach(l=>{if(l.e!==e&&s.x0<l.x1&&s.x1>l.x0&&s.y0<l.y1&&s.y1>l.y0)c+=3000});/* no pasar por encima de la etiqueta (Sí/No) de otra salida */
+      DONE.forEach(r=>{if(r.e.a.id===e.a.id&&r.e.side===e.side)return;const join=r.e.tid===e.tid&&r.td===e.td&&r.td!=='L';
+        /* dos llegadas al mismo lado de la misma figura solo se unen en el ÚLTIMO tramo, justo antes de entrar; nunca a lo largo del recorrido */
+        r.S.forEach((t,ti)=>{
+        if(join&&s.h===t.h&&ti===r.S.length-1&&j===S.length-1)return;
         if(s.h&&t.h){if(Math.abs(s.y0-t.y0)<5&&Math.min(s.x1,t.x1)-Math.max(s.x0,t.x0)>1)c+=5000}
         else if(!s.h&&!t.h){if(Math.abs(s.x0-t.x0)<5&&Math.min(s.y1,t.y1)-Math.max(s.y0,t.y0)>1)c+=5000}
         else{const hh=s.h?s:t,vv=s.h?t:s;if(vv.x0>hh.x0+.5&&vv.x0<hh.x1-.5&&hh.y0>vv.y0+.5&&hh.y0<vv.y1-.5)c+=1000}})})});
+    /* dos llegadas no entran por el mismo lado de forma separada: o se unen en la misma entrada, o usan otro lado */
+    if(e.td==='T'||e.td==='B'){const ex=pts[pts.length-1][0];DONE.forEach(r=>{if(r.e.tid===e.tid&&r.td===e.td&&Math.abs(r.end[0]-ex)>1)c+=4000});
+      if(E.some(x=>x.a.id===e.tid&&x.side===e.td))c+=4000}
     const last=S[S.length-1];if((last.x1-last.x0)+(last.y1-last.y0)<12)c+=400;
     return c+(jn?300:0)+(S.length-1)*20+S.reduce((a,s)=>a+(s.x1-s.x0)+(s.y1-s.y0),0)*.02};
   const range=(a,b)=>{const lo=Math.min(a,b),hi=Math.max(a,b),o=[];for(let k=lo;k<=hi;k++)o.push(k);return o};
@@ -607,6 +613,8 @@ function layoutFlow(d){
       Ys.forEach(Y=>{if(okS(0,Y)&&okT(0,Y))C.push([[sx,sy],[sx,Y],[tx,Y],[tx,ty]])});
       Ys.forEach(Y1=>{if(!okS(0,Y1))return;Ys.forEach(Y2=>{if(!okT(0,Y2))return;X1s.forEach(X=>C.push([[sx,sy],[sx,Y1],[X,Y1],[X,Y2],[tx,Y2],[tx,ty]]))})})}
     return C};
+  /* zonas de las etiquetas de salida de las decisiones (Sí/No): otras líneas no pasan por ahí */
+  const LBR=E.filter(e=>e.lbl&&e.p.dec).map(e=>{const p=e.p,w=String(e.lbl).length*7+16,[x,y]=e.side==='R'?[R(p)+14,p.cy-10]:e.side==='B'?[p.cx+16,B(p)+12]:[p.cx+16,T(p)-12];return{e,x0:x-w/2,x1:x+w/2,y0:y-11,y1:y+11}});
   const order=E.slice().sort((x,y)=>{const r=e=>e.q.i===e.p.i?0:prim[e.tid]===e?1:e.q.i>e.p.i?2:3,sp=e=>Math.abs(e.q.cx-e.p.cx)+Math.abs(e.q.cy-e.p.cy)*.6;return r(x)-r(y)||sp(x)-sp(y)});
   const jdots=[],vcount={},CX=[];
   order.forEach(e=>{const{p,q}=e,isP=prim[e.tid]===e,back=q.i<p.i,same=q.i===p.i;
@@ -628,19 +636,22 @@ function layoutFlow(d){
     /* si se empalma con otra llegada a la misma figura, se marca el punto de unión */
     if(!best.jn&&best.td!=='L'){const J=DONE.filter(r=>r.e.tid===e.tid&&r.td===best.td);const on=([x,y])=>J.some(r=>r.S.some(s=>x>=s.x0-.5&&x<=s.x1+.5&&y>=s.y0-.5&&y<=s.y1+.5));
       for(let j=1;j<best.pts.length-1;j++)if(on(best.pts[j])){const[x0,y0]=best.pts[j-1],[x1,y1]=best.pts[j];let lo=0,hi=1;for(let it=0;it<20;it++){const m=(lo+hi)/2;on([x0+(x1-x0)*m,y0+(y1-y0)*m])?hi=m:lo=m}jdots.push([x0+(x1-x0)*hi,y0+(y1-y0)*hi]);break}}
-    DONE.push({e,td:best.td,S:segs(best.pts)});
+    DONE.push({e,td:best.td,S:segs(best.pts),end:best.pts[best.pts.length-1]});
     ed+=`<path d="${rpath(best.pts,10)}" fill="none" stroke="#7b8794" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"${best.jn?'':' marker-end="url(#ar)"'}/>`;
     if(best.jn)jdots.push(best.jn);
     if(e.lbl){const[sx,sy]=S;e.side==='R'?pill(sx+14,sy-10,e.lbl):pill(sx+16,e.side==='B'?sy+12:sy-12,e.lbl)}});
   jdots.forEach(([x,y])=>{ed+=`<circle cx="${x}" cy="${y}" r="5" fill="#7b8794" stroke="#fff" stroke-width="1.5"/>`});
+  let HX=H;
   if(CX.length){const tg=[...new Set(CX.map(c=>c.e.tid))].sort((a,b)=>P[a].i-P[b].i||P[a].g-P[b].g),nro={};tg.forEach((id,k)=>nro[id]=k+1);
     const circ=(x,y,n)=>{ed+=`<circle cx="${x}" cy="${y}" r="10" fill="#fff" stroke="#7b8794" stroke-width="1.6"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">${n}</text>`};
-    const busy=(x,y)=>x<lw+16||y<top+12||y>H-14||x>W-14||DONE.some(r=>r.S.some(s=>s.x0-13<x&&s.x1+13>x&&s.y0-13<y&&s.y1+13>y))||OB.some(o=>o.x0-13<x&&o.x1+13>x&&o.y0-13<y&&o.y1+13>y);
-    CX.forEach(({e,S})=>{const[sx,sy,sd]=S,k=nro[e.tid],[cx,cy]=sd==='R'?[sx+(free(e.p.i+1,e.p.g)?36:e.p.dec?26:28),sy]:sd==='B'?[sx,sy+30]:[sx,sy-30],ex=sd==='R'?[cx-10,cy]:sd==='B'?[cx,cy-10]:[cx,cy+10];
+    const busy=(x,y)=>x<lw+16||y<12||y>H-12||x>W-14||DONE.some(r=>r.S.some(s=>s.x0-13<x&&s.x1+13>x&&s.y0-13<y&&s.y1+13>y))||OB.some(o=>o.x0-13<x&&o.x1+13>x&&o.y0-13<y&&o.y1+13>y);
+    CX.forEach(({e,S})=>{const[sx,sy,sd]=S,k=nro[e.tid],[cx,cy]=sd==='R'?[sx+(free(e.p.i+1,e.p.g)?36:e.p.dec?26:28),sy]:sd==='B'?[sx,sy+30]:[sx,Math.max(12,sy-30)];HX=Math.max(HX,cy+20);const ex=sd==='R'?[cx-10,cy]:sd==='B'?[cx,cy-10]:[cx,cy+10];
       ed+=`<path d="M${sx} ${sy}L${ex[0]} ${ex[1]}" stroke="#7b8794" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>`;circ(cx,cy,k);
       if(e.lbl)sd==='R'?pill(sx+12,sy-19,e.lbl):pill(sx+18,sd==='B'?sy+12:sy-12,e.lbl)});
-    tg.forEach(id=>{const q=P[id],k=nro[id],lu=DONE.some(r=>r.e.tid===id&&r.td==='L'),yT=x=>edgeY(q,x,true),yB=x=>edgeY(q,x,false);
-      const C=[];if(!lu)C.push(['L',Lx(q)-26,q.cy]);[0,-30,30].forEach(dx=>C.push(['T',q.cx+dx,yT(q.cx+dx)-26],['B',q.cx+dx,yB(q.cx+dx)+26]));
+    tg.forEach(id=>{const q=P[id],k=nro[id],usado=s=>DONE.some(r=>r.e.tid===id&&r.td===s)||E.some(x=>x.a.id===id&&x.side===s&&!CX.some(c=>c.e===x&&false)),yT=x=>edgeY(q,x,true),yB=x=>edgeY(q,x,false);
+      /* el círculo de llegada entra por un lado libre: ni otra llegada ni una salida usan ese lado */
+      const C=[];if(!usado('L'))C.push(['L',Lx(q)-26,q.cy]);if(!usado('T'))C.push(['T',q.cx,yT(q.cx)-26]);if(!usado('B'))C.push(['B',q.cx,yB(q.cx)+26]);
+      [0,-30,30].forEach(dx=>C.push(['T',q.cx+dx,yT(q.cx+dx)-26],['B',q.cx+dx,yB(q.cx+dx)+26]));
       const[sd,x,y]=C.find(([,x,y])=>!busy(x,y))||C[0];circ(x,y,k);
       const a=sd==='L'?`M${x+10} ${y}L${Lx(q)-3} ${y}`:sd==='T'?`M${x} ${y+10}L${x} ${yT(x)-3}`:`M${x} ${y-10}L${x} ${yB(x)+3}`;
       ed+=`<path d="${a}" stroke="#7b8794" stroke-width="1.6" fill="none" marker-end="url(#ar)"/>`})}
@@ -653,8 +664,9 @@ function layoutFlow(d){
     const fill=f==='Inicio'?'#0b5d4b':'#0f172a';
     wrapTxt(a.nombre,f==='Decisión'?15:f==='Inicio'||f==='Fin'?17:20).slice(0,f==='Decisión'?3:f==='Inicio'||f==='Fin'?2:4).forEach((t,j,L)=>{bx+=`<text x="${cx}" y="${cy+(j-(L.length-1)/2)*17+5-(sub&&f!=='Decisión'?4:0)}" text-anchor="middle" font-size="${f==='Inicio'||f==='Fin'?12.5:13}" font-weight="${f==='Inicio'||f==='Fin'?600:500}" fill="${fill}">${esc(t)}</text>`})});
   g+=ed+bx+lb;
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Inter, Arial, Helvetica, sans-serif"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7b8794"/></marker><filter id="s" x="-10%" y="-10%" width="120%" height="135%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0f172a" flood-opacity=".10"/></filter></defs>${g}</svg>`;
-  const L={svg,ar:H/W,pos,url:URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}))};
+  if(HX>H){Object.values(pos).forEach(z=>{z.y*=H/HX;z.h*=H/HX});g=g.replace('<rect width="100%" height="100%"','<rect width="100%" height="100%"')}
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${HX}" width="${W}" height="${HX}" font-family="Inter, Arial, Helvetica, sans-serif"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7b8794"/></marker><filter id="s" x="-10%" y="-10%" width="120%" height="135%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#0f172a" flood-opacity=".10"/></filter></defs>${g}</svg>`;
+  const L={svg,ar:HX/W,pos,url:URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}))};
   if(genCache.L)URL.revokeObjectURL(genCache.L.url);genCache={key,L};return L}
 const zoneOf=(d,a)=>isGen(d)?layoutFlow(d).pos[a.id]:(a.x!=null?a:null);
 
